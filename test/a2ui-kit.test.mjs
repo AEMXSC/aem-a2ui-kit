@@ -31,6 +31,7 @@ import {
   OPTEL_CHECKPOINTS,
   toAepXdmPreview,
   getSyntheticOptelReport,
+  summarizeOptelBundles,
 } from '../scripts/a2ui/telemetry.js';
 import {
   normalizeCommerceProducts,
@@ -188,8 +189,8 @@ test('telemetry: emits sampleRUM checkpoints, summarizes metrics, and maps to AA
   });
 
   assert.equal(rumCalls.length, 2);
-  assert.equal(rumCalls[0].checkpoint, 'a2ui:surface');
-  assert.equal(rumCalls[1].checkpoint, 'a2ui:conversion');
+  assert.equal(rumCalls[0].checkpoint, 'viewblock');
+  assert.equal(rumCalls[1].checkpoint, 'convert');
 
   const summary = telemetry.summarize();
   assert.equal(summary.surfacesRendered, 1);
@@ -199,6 +200,34 @@ test('telemetry: emits sampleRUM checkpoints, summarizes metrics, and maps to AA
   const xdm = toAepXdmPreview(conv);
   assert.equal(xdm.eventType, 'web.webinteraction.linkClicks');
   assert.equal(xdm._experience.a2ui.brand, 'securbank');
+  assert.equal(xdm._experience.a2ui.rumCheckpoint, 'convert');
+
+  // Verify live Optel bundle aggregation rules (weight, bot exclusion, p75 CWV)
+  const agg = summarizeOptelBundles([
+    {
+      url: 'https://www.example.com/en/search/doctors',
+      userAgent: 'desktop:windows',
+      weight: 100,
+      events: [
+        { checkpoint: 'top' },
+        { checkpoint: 'viewblock', source: '.a2ui-surface' },
+        { checkpoint: 'click', source: '.a2ui-surface button' },
+        { checkpoint: 'cwv-lcp', value: 1400 },
+        { checkpoint: 'cwv-inp', value: 75 },
+      ],
+    },
+    {
+      url: 'https://www.example.com/',
+      userAgent: 'bot:crawler',
+      weight: 100,
+      events: [{ checkpoint: 'top' }],
+    },
+  ]);
+  assert.equal(agg.views, 100);
+  assert.equal(agg.botViews, 100);
+  assert.equal(agg.engagementRate, 100);
+  assert.equal(agg.a2uiViews, 100);
+  assert.equal(agg.p75LcpMs, 1400);
 
   const syn = getSyntheticOptelReport('frescopa');
   assert.equal(syn.synthetic, true);

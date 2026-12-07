@@ -19,15 +19,72 @@ export default function decorate(block) {
           <a href="/">Kit Hub</a>
           <a href="/securbank">SecurBank</a>
           <a href="/spectrum">Spectrum 2</a>
-          <span class="fr-bag-pill" id="fr-bag-pill" aria-live="polite">Bag (0)</span>
+          <button type="button" class="fr-bag-pill" id="fr-bag-pill" aria-expanded="false" aria-controls="fr-mini-cart">Bag (0)</button>
         </div>
-      </nav>`;
-    let bagCount = 0;
-    const bagEl = block.querySelector('#fr-bag-pill');
+      </nav>
+      <aside class="fr-mini-cart" id="fr-mini-cart" hidden aria-label="Shopping bag"></aside>`;
+
+    const bagItems = new Map();
+    const bagBtn = block.querySelector('#fr-bag-pill');
+    const drawer = block.querySelector('#fr-mini-cart');
+
+    const renderBag = (open = null) => {
+      const list = [...bagItems.values()];
+      const count = list.reduce((s, i) => s + i.quantity, 0);
+      const rawTotal = list.reduce((s, i) => s + i.price * i.quantity, 0);
+      const discount = list.length >= 2 ? Math.round(rawTotal * 0.15) : 0;
+      const total = Math.max(0, rawTotal - discount);
+
+      bagBtn.textContent = `Bag (${count})`;
+      if (open !== null) {
+        drawer.hidden = !open;
+        bagBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      if (!list.length) {
+        drawer.innerHTML = `
+          <div class="fr-cart-head"><strong>Your Fréscopa Bag</strong><button type="button" class="fr-cart-close" aria-label="Close">×</button></div>
+          <p class="fr-cart-empty">Your bag is empty. Select items below and click <strong>Add bundle to bag</strong>.</p>`;
+      } else {
+        const rows = list.map((i) => `
+          <li>
+            <div><strong>${i.title}</strong><span>SKU ${i.sku} · Qty ${i.quantity}</span></div>
+            <div class="fr-cart-right"><strong>$${(i.price * i.quantity).toLocaleString('en-US')}</strong></div>
+          </li>`).join('');
+        drawer.innerHTML = `
+          <div class="fr-cart-head"><strong>Your Fréscopa Bag (${count})</strong><button type="button" class="fr-cart-close" aria-label="Close">×</button></div>
+          <ul class="fr-cart-list">${rows}</ul>
+          <div class="fr-cart-foot">
+            ${discount > 0 ? `<div class="fr-cart-line"><span>15% Bundle savings</span><span>-$${discount.toLocaleString('en-US')}</span></div>` : ''}
+            <div class="fr-cart-line fr-cart-total"><span>Total</span><strong>$${total.toLocaleString('en-US')}</strong></div>
+            <div class="fr-cart-actions">
+              <button type="button" class="fr-cart-clear">Clear bag</button>
+              <button type="button" class="fr-cart-checkout">Checkout</button>
+            </div>
+          </div>`;
+      }
+
+      drawer.querySelector('.fr-cart-close')?.addEventListener('click', () => renderBag(false));
+      drawer.querySelector('.fr-cart-clear')?.addEventListener('click', () => { bagItems.clear(); renderBag(true); });
+      drawer.querySelector('.fr-cart-checkout')?.addEventListener('click', () => {
+        drawer.innerHTML = `
+          <div class="fr-cart-head"><strong>Order Confirmed (Demo)</strong><button type="button" class="fr-cart-close" aria-label="Close">×</button></div>
+          <p class="fr-cart-empty">Sent ${count} item(s) ($${total.toLocaleString('en-US')}) to Adobe Commerce checkout and recorded an AEM Optel <code>convert</code> checkpoint.</p>`;
+        bagItems.clear();
+        bagBtn.textContent = 'Bag (0)';
+        drawer.querySelector('.fr-cart-close')?.addEventListener('click', () => renderBag(false));
+      });
+    };
+
+    bagBtn.addEventListener('click', () => renderBag(drawer.hidden));
     window.addEventListener('a2ui:commerce:addToCart', (e) => {
-      bagCount += Number(e.detail?.count || 0);
-      if (bagEl) bagEl.textContent = `Bag (${bagCount})`;
+      for (const item of e.detail?.items || []) {
+        const prev = bagItems.get(item.sku);
+        bagItems.set(item.sku, prev ? { ...prev, quantity: prev.quantity + item.quantity } : { ...item });
+      }
+      renderBag(true);
     });
+    renderBag(false);
     return;
   }
 

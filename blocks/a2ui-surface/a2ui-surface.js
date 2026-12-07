@@ -246,6 +246,8 @@ export default async function decorate(block) {
       const bagMultiplier = surface.model.get('/prefs/bagMultiplier') || 1;
       const cartItems = selected.map((item) => ({
         sku: item.sku,
+        title: item.title,
+        price: item.price,
         quantity: item.category === 'beans' ? bagMultiplier : 1,
       }));
       const res = await addToCommerceCart(cartItems);

@@ -115,7 +115,12 @@ export async function fetchCommerceProducts({
 export async function addToCommerceCart(items = [], { cartApi = null } = {}) {
   const lineItems = items
     .filter((i) => i && i.sku)
-    .map((i) => ({ sku: String(i.sku), quantity: Math.max(1, Number(i.quantity) || 1) }));
+    .map((i) => ({
+      sku: String(i.sku),
+      title: i.title || String(i.sku),
+      price: Number(i.price) || 0,
+      quantity: Math.max(1, Number(i.quantity) || 1),
+    }));
 
   if (!lineItems.length) return { mode: 'empty', count: 0, items: [] };
 
@@ -123,7 +128,7 @@ export async function addToCommerceCart(items = [], { cartApi = null } = {}) {
   const api = cartApi || (typeof window !== 'undefined' ? window.frescopaCart : null);
 
   if (api && typeof api.addProductsToCart === 'function') {
-    await api.addProductsToCart(lineItems);
+    await api.addProductsToCart(lineItems.map(({ sku, quantity }) => ({ sku, quantity })));
     mode = 'adobe-commerce-dropin';
   }
 

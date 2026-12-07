@@ -1,10 +1,18 @@
 /**
- * AEM Operational Telemetry (Optel / sampleRUM) integration for A2UI surfaces.
+ * AEM Operational Telemetry (Optel / sampleRUM + bundles.aem.page) for A2UI surfaces.
  *
- * Emits standard, PII-free AEM Optel checkpoints via sampleRUM (when present on an
- * EDS page) and dispatches CustomEvent('rum') + CustomEvent('a2ui:telemetry') so
- * Adobe Analytics / CJA / AEP Web SDK (alloy) adapters can subscribe cleanly later.
+ * 1. Emits real, collector-accepted AEM Optel checkpoints via `sampleRUM`
+ *    (`viewblock`, `click`, `convert`, `audience`, `error`, `loadresource`) so
+ *    A2UI surface interactions appear directly in Optel Oversight Explorer and
+ *    `aem-optel-clients/optel-client.js`.
+ * 2. Dispatches `CustomEvent('a2ui:telemetry')` with XDM preview mapping for
+ *    downstream Adobe Analytics / CJA / AEP Web SDK (`alloy`) adapters.
+ * 3. Reads real live bundles directly from `https://bundles.aem.page` (CORS-open),
+ *    following the 5 accuracy rules from `aem-optel-clients`: weighted views,
+ *    bot/prerender exclusion, single-count per view, p75 CWV, and sample counts.
  */
+
+export const OPTEL_BUNDLER = 'https://bundles.aem.page';
 
 export const OPTEL_CHECKPOINTS = {
   SURFACE_RENDER: 'a2ui:surface',
@@ -13,6 +21,16 @@ export const OPTEL_CHECKPOINTS = {
   FALLBACK: 'a2ui:fallback',
   CONVERSION: 'a2ui:conversion',
   CMS_HYDRATE: 'a2ui:hydrate',
+};
+
+/** Maps A2UI logical events to standard AEM Optel collector checkpoints. */
+export const RUM_CHECKPOINT_MAP = {
+  [OPTEL_CHECKPOINTS.SURFACE_RENDER]: 'viewblock',
+  [OPTEL_CHECKPOINTS.STREAM_COMPLETE]: 'loadresource',
+  [OPTEL_CHECKPOINTS.USER_ACTION]: 'click',
+  [OPTEL_CHECKPOINTS.CONVERSION]: 'convert',
+  [OPTEL_CHECKPOINTS.FALLBACK]: 'error',
+  [OPTEL_CHECKPOINTS.CMS_HYDRATE]: 'loadresource',
 };
 
 function sanitizeToken(value, max = 64) {
@@ -33,6 +51,7 @@ export function toAepXdmPreview(event) {
     _experience: {
       a2ui: {
         checkpoint: event.checkpoint,
+        rumCheckpoint: event.rumCheckpoint,
         surfaceId: event.surfaceId,
         catalogId: event.catalogId,
         brand: event.brand,
@@ -68,10 +87,13 @@ export function createOptelTelemetry({
     latencyMs = null,
     meta = {},
   } = {}) {
+    const cleanCheckpoint = sanitizeToken(checkpoint);
+    const rumCheckpoint = RUM_CHECKPOINT_MAP[cleanCheckpoint] || 'click';
     const entry = {
       id: `${Date.now().toString(36)}-${events.length + 1}`,
       timestamp: new Date().toISOString(),
-      checkpoint: sanitizeToken(checkpoint),
+      checkpoint: cleanCheckpoint,
+      rumCheckpoint,
       surfaceId: sanitizeToken(surfaceId),
       brand: sanitizeToken(brand),
       catalogId,
@@ -85,24 +107,23 @@ export function createOptelTelemetry({
     events.push(entry);
     if (events.length > maxEvents) events.shift();
 
-    // 1. Emit to real AEM Operational Telemetry (sampleRUM) if running on EDS
+    // Emit real collector-accepted AEM Optel checkpoint via sampleRUM
     const rumFn = detectSampleRum();
     if (rumFn) {
       try {
-        rumFn(entry.checkpoint, {
-          source: entry.source || `a2ui:${entry.surfaceId}`,
-          target: entry.target || entry.brand,
+        rumFn(rumCheckpoint, {
+          source: entry.source || `.a2ui-surface[${entry.surfaceId}]`,
+          target: entry.target || `${cleanCheckpoint}:${entry.brand}`,
         });
       } catch {
         // Never allow telemetry errors to break UI rendering
       }
     }
 
-    // 2. Dispatch standard browser CustomEvents (Optel v2 'rum' + 'a2ui:telemetry')
     if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
       document.dispatchEvent(new CustomEvent('rum', {
         detail: {
-          checkpoint: entry.checkpoint,
+          checkpoint: rumCheckpoint,
           data: { source: entry.source, target: entry.target },
         },
       }));
@@ -150,9 +171,168 @@ export function createOptelTelemetry({
   };
 }
 
+/* ───────────────────────────────────────────────────────────────────────────
+ * Live AEM Operational Telemetry (`bundles.aem.page`) reader
+ * Follows the 5 rules from `aem-optel-clients/optel-client.js`.
+ * ─────────────────────────────────────────────────────────────────────────── */
+
+function isBot(bundle) {
+  return typeof bundle?.userAgent === 'string' && bundle.userAgent.startsWith('bot');
+}
+
+function isActivatedPageView(bundle) {
+  const evs = Array.isArray(bundle?.events) ? bundle.events : [];
+  const prerendered = evs.some((e) => e.checkpoint === 'prerender');
+  if (!prerendered) return true;
+  return evs.some((e) => e.checkpoint === 'navigate' && e.target === 'prerendered');
+}
+
+function percentile(values, p = 0.75) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.min(sorted.length - 1, Math.floor(sorted.length * p));
+  return Math.round(sorted[idx]);
+}
+
+export function summarizeOptelBundles(bundles = []) {
+  let views = 0;
+  let botViews = 0;
+  let engagedViews = 0;
+  let convertedViews = 0;
+  let a2uiViews = 0;
+  let keptBundles = 0;
+
+  const lcpVals = [];
+  const inpVals = [];
+  const checkpointViews = new Map();
+  const pageViews = new Map();
+
+  for (const b of bundles) {
+    const w = Number(b?.weight) || 100;
+    if (isBot(b)) {
+      botViews += w;
+      continue;
+    }
+    if (!isActivatedPageView(b)) continue;
+
+    keptBundles += 1;
+    views += w;
+
+    const evs = Array.isArray(b.events) ? b.events : [];
+    const seenCheckpoints = new Set();
+    let engaged = false;
+    let converted = false;
+    let sawA2ui = false;
+
+    for (const ev of evs) {
+      const cp = ev?.checkpoint;
+      if (!cp) continue;
+      if (!seenCheckpoints.has(cp)) {
+        seenCheckpoints.add(cp);
+        checkpointViews.set(cp, (checkpointViews.get(cp) || 0) + w);
+      }
+      if (cp === 'click' || cp === 'fill' || cp === 'formsubmit' || cp === 'convert') engaged = true;
+      if (cp === 'convert' || cp === 'formsubmit') converted = true;
+      if (cp === 'cwv-lcp' && Number.isFinite(ev.value)) lcpVals.push(ev.value);
+      if (cp === 'cwv-inp' && Number.isFinite(ev.value)) inpVals.push(ev.value);
+      if (String(cp).includes('a2ui') || String(ev.source || '').includes('a2ui') || String(ev.target || '').includes('a2ui')) {
+        sawA2ui = true;
+      }
+    }
+
+    if (engaged) engagedViews += w;
+    if (converted) convertedViews += w;
+    if (sawA2ui) a2uiViews += w;
+
+    try {
+      const p = new URL(b.url).pathname || '/';
+      pageViews.set(p, (pageViews.get(p) || 0) + w);
+    } catch {
+      // ignore malformed URL
+    }
+  }
+
+  const topCheckpoints = [...checkpointViews.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([checkpoint, count]) => ({ checkpoint, views: count }));
+
+  const topPages = [...pageViews.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([path, count]) => ({ path, views: count }));
+
+  return {
+    synthetic: false,
+    bundles: keptBundles,
+    views,
+    botViews,
+    engagementRate: views ? Number(((engagedViews / views) * 100).toFixed(1)) : 0,
+    conversionRate: views ? Number(((convertedViews / views) * 100).toFixed(1)) : 0,
+    a2uiViews,
+    p75LcpMs: percentile(lcpVals, 0.75),
+    p75InpMs: percentile(inpVals, 0.75),
+    topCheckpoints,
+    topPages,
+  };
+}
+
+/**
+ * Fetches live daily Optel bundles directly from `https://bundles.aem.page`
+ * for any domain + domainkey (never stores or logs the key).
+ */
+export async function fetchLiveOptelReport({
+  domain,
+  domainKey,
+  days = 7,
+  fetcher = (...args) => fetch(...args),
+}) {
+  if (!domain || !domainKey) throw new Error('Both domain and domainKey are required.');
+  const cleanDomain = String(domain).trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  const count = Math.min(30, Math.max(1, Number(days) || 7));
+  const now = new Date();
+  const urls = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    urls.push(`${OPTEL_BUNDLER}/bundles/${cleanDomain}/${y}/${m}/${day}?domainkey=${encodeURIComponent(domainKey)}`);
+  }
+
+  const allBundles = [];
+  let loadedDays = 0;
+  let lastStatus = 200;
+
+  await Promise.all(urls.map(async (url) => {
+    const res = await fetcher(url);
+    lastStatus = res.status;
+    if (res.status === 403) {
+      throw new Error(`Invalid domain key for "${cleanDomain}" (HTTP 403).`);
+    }
+    if (!res.ok) return;
+    const json = await res.json();
+    if (Array.isArray(json?.rumBundles)) {
+      allBundles.push(...json.rumBundles);
+      loadedDays += 1;
+    }
+  }));
+
+  if (!loadedDays && lastStatus >= 400) {
+    throw new Error(`Could not load Optel bundles for "${cleanDomain}" (HTTP ${lastStatus}).`);
+  }
+
+  return {
+    domain: cleanDomain,
+    window: `Last ${count} days (Live Optel · ${loadedDays}/${count} daily files)`,
+    ...summarizeOptelBundles(allBundles),
+  };
+}
+
 /**
  * Deterministic synthetic Optel cohort benchmarks (clearly labelled synthetic,
- * following aem-optel-clients/optel-fake.js discipline) for zero-key EW demos.
+ * following aem-optel-clients/optel-fake.js discipline) for zero-key demos.
  */
 export function getSyntheticOptelReport(brand = 'frescopa') {
   const reports = {
@@ -174,11 +354,11 @@ export function getSyntheticOptelReport(brand = 'frescopa') {
         lcpMs: 1180,
       },
       checkpoints: [
-        { checkpoint: 'a2ui:surface', count: 24100, topSource: '.a2ui-surface[frescopa-finder]', note: 'Inline bundle finder rendered' },
-        { checkpoint: 'a2ui:hydrate', count: 24100, topSource: 'da:/content/frescopa/products.json', note: 'Governed DA product sheet bound' },
-        { checkpoint: 'a2ui:action', count: 10074, topSource: 'choice:brew-method', note: 'Interactive filter & cup slider' },
-        { checkpoint: 'a2ui:conversion', count: 2073, topSource: 'action:add-bundle', note: '+75% lift vs static holdout' },
-        { checkpoint: 'a2ui:fallback', count: 96, topSource: 'guardrail:alias-repaired', note: '0 broken surfaces; 96 aliases auto-repaired' },
+        { checkpoint: 'viewblock (a2ui:surface)', count: 24100, topSource: '.a2ui-surface[frescopa-finder]', note: 'Inline bundle finder rendered' },
+        { checkpoint: 'loadresource (a2ui:hydrate)', count: 24100, topSource: 'commerce:frescopa26', note: 'Governed Commerce SKUs bound' },
+        { checkpoint: 'click (a2ui:action)', count: 10074, topSource: 'choice:brew-method', note: 'Interactive filter & cup slider' },
+        { checkpoint: 'convert (a2ui:conversion)', count: 2073, topSource: 'action:checkout_bundle', note: '+75% lift vs static holdout' },
+        { checkpoint: 'error (a2ui:fallback)', count: 96, topSource: 'guardrail:alias-repaired', note: '0 broken surfaces; 96 aliases auto-repaired' },
       ],
     },
     securbank: {
@@ -199,11 +379,11 @@ export function getSyntheticOptelReport(brand = 'frescopa') {
         lcpMs: 1090,
       },
       checkpoints: [
-        { checkpoint: 'a2ui:surface', count: 31200, topSource: '.a2ui-surface[securbank-quote]', note: 'Inline mortgage & rate advisor rendered' },
-        { checkpoint: 'a2ui:hydrate', count: 31200, topSource: 'cf:/content/dam/securbank/rates', note: 'Governed AEM CF APRs & disclosures' },
-        { checkpoint: 'a2ui:action', count: 16598, topSource: 'slider:loan-amount', note: 'Real-time payment recalculation' },
-        { checkpoint: 'a2ui:conversion', count: 3557, topSource: 'action:lock-rate', note: '+84% qualified lead lift vs static form' },
-        { checkpoint: 'a2ui:fallback', count: 62, topSource: 'guardrail:compliance-check', note: '100% disclosure integrity enforced' },
+        { checkpoint: 'viewblock (a2ui:surface)', count: 31200, topSource: '.a2ui-surface[securbank-quote]', note: 'Inline mortgage & rate advisor rendered' },
+        { checkpoint: 'loadresource (a2ui:hydrate)', count: 31200, topSource: 'cf:/content/dam/securbank/rates', note: 'Governed AEM CF APRs & disclosures' },
+        { checkpoint: 'click (a2ui:action)', count: 16598, topSource: 'slider:home-price', note: 'Real-time payment recalculation' },
+        { checkpoint: 'convert (a2ui:conversion)', count: 3557, topSource: 'action:lock_rate', note: '+84% qualified lead lift vs static form' },
+        { checkpoint: 'error (a2ui:fallback)', count: 62, topSource: 'guardrail:compliance-check', note: '100% disclosure integrity enforced' },
       ],
     },
   };
