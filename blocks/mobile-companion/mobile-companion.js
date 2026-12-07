@@ -507,8 +507,8 @@ export default async function decorate(block) {
 
     const jsonlText = state.messages.map((m) => JSON.stringify(m)).join('\n');
 
-    // Focused Story Panel (default Mobile App mode)
-    const storyPanel = h(
+    // Focused Story Panel (built only in Mobile App mode so DOM nodes are never moved)
+    const buildStoryPanel = () => h(
       'div',
       { className: 'mob-side' },
       h(
@@ -582,13 +582,6 @@ export default async function decorate(block) {
       h('div', { className: 'mob-web-body' }, webMount),
     );
 
-    const syncStrip = h(
-      'section',
-      { className: 'mob-sync-strip' },
-      h('div', { className: 'mob-sync-row' }, intentForm, cfControls),
-      intentChips,
-    );
-
     const bannerEl = h(
       'div',
       { className: 'mob-sync-banner', hidden: !state.banner, role: 'status' },
@@ -596,8 +589,17 @@ export default async function decorate(block) {
     );
 
     const bodyNodes = state.view === 'sync'
-      ? [headerBar, syncStrip, bannerEl, h('div', { className: 'mob-stage-lockstep' }, webFrame, device)]
-      : [headerBar, bannerEl, h('div', { className: 'mob-stage-focus' }, device, storyPanel)];
+      ? [
+        headerBar,
+        h('section', { className: 'mob-sync-strip' }, h('div', { className: 'mob-sync-row' }, intentForm, cfControls), intentChips),
+        bannerEl,
+        h('div', { className: 'mob-stage-lockstep' }, webFrame, device),
+      ]
+      : [
+        headerBar,
+        bannerEl,
+        h('div', { className: 'mob-stage-focus' }, device, buildStoryPanel()),
+      ];
 
     block.className = 'mobile-companion block';
     block.replaceChildren(h('div', { className: 'mobile-companion-wrap' }, ...bodyNodes));
