@@ -1,0 +1,62 @@
+/* Base AEM Edge Delivery Services page styles for DA-authored A2UI pages */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  display: none;
+  margin: 0;
+  background-color: #ffffff;
+  color: #292929;
+  font-family: 'Adobe Clean', adobe-clean, 'Source Sans Pro', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.appear {
+  display: block;
+}
+
+body[data-brand='frescopa'] {
+  background-color: var(--paper, #f7f3eb);
+  color: var(--ink, #2a211b);
+  font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif);
+}
+
+body[data-brand='securbank'] {
+  background-color: #ffffff;
+  color: #2c2c2c;
+  font-family: 'adobe-clean', helvetica, ubuntu, roboto, sans-serif;
+}
+
+main .section {
+  padding: 40px 24px;
+}
+
+main .section > div {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+main h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+body[data-brand='frescopa'] main h1,
+body[data-brand='frescopa'] main h2 {
+  font-family: var(--font-display, 'Schibsted Grotesk', system-ui, sans-serif);
+  color: var(--burgundy, #5b2320);
+}
+
+main p {
+  margin: 0 0 16px;
+  max-width: 66ch;
+}
+
+main .section.surface-band {
+  background-color: var(--paper-2, #f3f2f6);
+}
