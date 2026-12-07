@@ -3,23 +3,21 @@
  *
  * Renders the exact same A2UI v1.0 JSONL streams, governed /cms data models,
  * and verbatim Fréscopa / SecurBank design tokens inside an authentic 390px
- * mobile app viewport alongside a Spectrum 2 omnichannel inspector.
+ * mobile app viewport alongside an Adobe Spectrum 2 omnichannel inspector.
  */
 import { createSurfaceStore } from '../../scripts/a2ui/protocol.js';
-import { setAtPointer } from '../../scripts/a2ui/data-model.js';
 import { renderSurface, h } from '../../scripts/a2ui/render-engine.js';
 import { hydrateFromCms } from '../../scripts/a2ui/cms-hydrator.js';
-import { addProductsToCart } from '../../scripts/a2ui/commerce-bridge.js';
+import { addToCommerceCart } from '../../scripts/a2ui/commerce-bridge.js';
 import {
   COHORTS,
   buildFrescopaMessages,
   buildSecurBankMessages,
-  recalculateFrescopa,
-  recalculateSecurBank,
   getCohortPrefs,
+  handlePresetAction,
 } from '../../scripts/a2ui/presets.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS } from '../../scripts/a2ui/telemetry.js';
-import { createEdsBlocksCatalog } from '../../catalogs/eds-blocks/renderer.js';
+import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
 
 const BASE = new URL('../../', import.meta.url);
 
@@ -30,7 +28,7 @@ export default async function decorate(block) {
     : 'frescopa';
 
   const catalogDef = await fetch(new URL('catalogs/eds-blocks/catalog.json', BASE)).then((r) => r.json());
-  const edsRenderer = createEdsBlocksCatalog();
+  const edsWidgets = createEdsWidgets();
   const store = createSurfaceStore();
 
   const state = {
@@ -38,7 +36,7 @@ export default async function decorate(block) {
     cohort: 'everyone',
     cmsData: null,
     surfaceId: initialBrand === 'securbank' ? 'securbank-quote' : 'frescopa-finder',
-    jsonlText: '',
+    messages: [],
     toast: '',
     sheetOpen: false,
     bagItems: new Map(),
@@ -76,12 +74,7 @@ export default async function decorate(block) {
 
     store.clear();
     store.applyMany(msgs);
-    state.jsonlText = msgs.map((m) => JSON.stringify(m)).join('\n');
-    telemetry.record(OPTEL_CHECKPOINTS.SURFACE, {
-      surfaceId: state.surfaceId,
-      source: `mobile:${brand}:${cohort}`,
-      target: catalogDef.catalogId,
-    });
+    state.messages = [...msgs];
     render();
   }
 
@@ -93,7 +86,12 @@ export default async function decorate(block) {
       ? buildSecurBankMessages(state.cmsData, prefs, catalogDef.catalogId)
       : buildFrescopaMessages(state.cmsData, prefs, catalogDef.catalogId);
     store.applyMany(msgs);
-    state.jsonlText = msgs.map((m) => JSON.stringify(m)).join('\n');
+    state.messages = [...msgs];
+    telemetry.record(OPTEL_CHECKPOINTS.ACTION, {
+      surfaceId: state.surfaceId,
+      source: 'mobile:cohort-switch',
+      target: cohortId,
+    });
     render();
   }
 
@@ -107,14 +105,13 @@ export default async function decorate(block) {
     else first.price = num;
 
     const surface = store.get(state.surfaceId);
-    if (!surface) return;
-    if (isBank) {
-      surface.dataModel.cms = state.cmsData;
-      recalculateSecurBank(surface.dataModel);
-    } else {
-      surface.dataModel.cms = state.cmsData;
-      recalculateFrescopa(surface.dataModel);
-    }
+    const currentPrefs = surface?.model?.get('/prefs') || getCohortPrefs(state.brand, state.cohort);
+    const msgs = isBank
+      ? buildSecurBankMessages(state.cmsData, currentPrefs, catalogDef.catalogId)
+      : buildFrescopaMessages(state.cmsData, currentPrefs, catalogDef.catalogId);
+    store.applyMany(msgs);
+    state.messages = [...msgs];
+
     state.toast = isBank
       ? `Live APR updated to ${num}% from AEM Content Fragment — zero app update required.`
       : `Live price updated to $${num} from governed catalog — zero app update required.`;
@@ -126,56 +123,38 @@ export default async function decorate(block) {
     render();
   }
 
-  async function handleAction(action) {
-    const surface = store.get(state.surfaceId);
-    if (!surface) return;
-    const { name, context = {} } = action;
-    telemetry.record(OPTEL_CHECKPOINTS.ACTION, {
-      surfaceId: state.surfaceId,
-      source: `mobile:${name}`,
-      target: String(context.value ?? context.sku ?? context.tab ?? ''),
-    });
-
-    if (state.brand === 'frescopa') {
-      if (name === 'setField' && context.path) setAtPointer(surface.dataModel, context.path, context.value);
-      else if (name === 'toggleProduct' && context.sku) {
-        const cur = new Set(surface.dataModel.user?.selectedSkus || []);
-        if (cur.has(context.sku)) cur.delete(context.sku);
-        else cur.add(context.sku);
-        surface.dataModel.user.selectedSkus = [...cur];
-      } else if (name === 'addBundleToCart') {
-        const selectedSkus = surface.dataModel.user?.selectedSkus || [];
-        const items = (surface.dataModel.cms?.items || [])
-          .filter((p) => selectedSkus.includes(p.sku))
-          .map((p) => ({ sku: p.sku, title: p.title, price: Number(p.price) || 0, quantity: 1 }));
-        await addProductsToCart(items);
-        for (const item of items) {
-          const prev = state.bagItems.get(item.sku);
-          state.bagItems.set(item.sku, prev ? { ...prev, quantity: prev.quantity + item.quantity } : { ...item });
-        }
-        telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
-          surfaceId: state.surfaceId,
-          source: 'mobile:frescopa-bundle',
-          target: String(surface.dataModel.calc?.total || 0),
-        });
-        state.sheetOpen = true;
-      }
-      recalculateFrescopa(surface.dataModel);
-    } else {
-      if (name === 'setField' && context.path) setAtPointer(surface.dataModel, context.path, context.value);
-      else if (name === 'requestOffer' || name === 'lockRate') {
-        const apr = surface.dataModel.calc?.aprLabel || '6.125% APR';
-        const mo = surface.dataModel.calc?.monthlyLabel || '';
-        state.toast = `Rate pre-qualification submitted (${apr} · ${mo}).`;
-        telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
-          surfaceId: state.surfaceId,
-          source: 'mobile:securbank-offer',
-          target: apr,
-        });
-      }
-      recalculateSecurBank(surface.dataModel);
+  async function onAction(envelope, surface) {
+    const delta = handlePresetAction(state.brand, envelope, surface);
+    if (delta) {
+      state.messages.push(delta);
+      store.apply(delta);
+      render();
+      return;
     }
-    render();
+
+    const name = envelope.userAction?.name;
+    if (name === 'checkout_bundle') {
+      const selected = (surface.model.get('/recommendations') || []).filter((r) => r.selected);
+      const bagMultiplier = surface.model.get('/prefs/bagMultiplier') || 1;
+      const cartItems = selected.map((item) => ({
+        sku: item.sku,
+        title: item.title,
+        price: Number(item.price) || 0,
+        quantity: item.category === 'beans' ? bagMultiplier : 1,
+      }));
+      await addToCommerceCart(cartItems);
+      for (const item of cartItems) {
+        const prev = state.bagItems.get(item.sku);
+        state.bagItems.set(item.sku, prev ? { ...prev, quantity: prev.quantity + item.quantity } : { ...item });
+      }
+      state.sheetOpen = true;
+      render();
+    } else if (name === 'lock_rate') {
+      const monthly = surface.model.get('/recommended/monthlyFormatted') || '';
+      const apr = surface.model.get('/recommended/aprLabel') || '';
+      state.toast = `Mortgage offer saved (${apr ? `${apr} · ` : ''}${monthly}).`;
+      render();
+    }
   }
 
   function renderBagSheet() {
@@ -265,14 +244,16 @@ export default async function decorate(block) {
 
     const surfaceMount = h('div', { className: 'mob-surface-mount' });
     if (surface) {
-      const rendered = renderSurface({
+      renderSurface({
+        container: surfaceMount,
         surface,
         catalog: catalogDef,
-        renderer: edsRenderer,
-        onAction: handleAction,
+        widgets: edsWidgets,
+        telemetry,
+        onAction,
+        theme: 'a2ui-eds',
         brand: state.brand,
       });
-      surfaceMount.replaceChildren(rendered.element);
     }
 
     const device = h(
@@ -330,8 +311,8 @@ export default async function decorate(block) {
           isBank
             ? [
               h('button', { type: 'button', className: 'is-active' }, 'Rates'),
-              h('button', { type: 'button', onClick: () => { state.toast = 'Accounts summary uses the same A2UI catalog tokens.'; render(); } }, 'Accounts'),
-              h('button', { type: 'button', onClick: () => { state.toast = 'Card offers are hydrated from AEM Content Fragments.'; render(); } }, 'Offers'),
+              h('button', { type: 'button', onClick: () => { state.toast = 'Accounts summary shares the same SecurBank A2UI catalog.'; render(); } }, 'Accounts'),
+              h('button', { type: 'button', onClick: () => { state.toast = 'Card offers hydrate from governed AEM Content Fragments.'; render(); } }, 'Offers'),
             ]
             : [
               h('button', { type: 'button', className: 'is-active' }, 'Finder'),
@@ -342,12 +323,21 @@ export default async function decorate(block) {
       ),
     );
 
-    const liveModelSnapshot = {
-      brand: state.brand,
-      cohort: state.cohort,
-      user: surface?.dataModel?.user || {},
-      calc: surface?.dataModel?.calc || {},
-    };
+    const liveModelSnapshot = isBank
+      ? {
+        brand: state.brand,
+        cohort: state.cohort,
+        prefs: surface?.model?.get('/prefs') || {},
+        recommended: surface?.model?.get('/recommended') || {},
+      }
+      : {
+        brand: state.brand,
+        cohort: state.cohort,
+        prefs: surface?.model?.get('/prefs') || {},
+        bundle: surface?.model?.get('/bundle') || {},
+      };
+
+    const jsonlText = state.messages.map((m) => JSON.stringify(m)).join('\n');
 
     const side = h(
       'div',
@@ -356,7 +346,7 @@ export default async function decorate(block) {
         'div',
         { className: 'mob-card' },
         h('h3', {}, '1. Omnichannel Brand & Cohort'),
-        h('p', {}, 'Same A2UI v1.0 JSONL stream and governed AEM content rendered inside a 390px native mobile viewport using verbatim Fréscopa and SecurBank tokens.'),
+        h('p', {}, 'Same A2UI v1.0 JSONL stream and governed AEM content rendered inside a 390px mobile viewport using verbatim Fréscopa and SecurBank tokens.'),
         h(
           'div',
           { className: 'mob-row' },
@@ -426,7 +416,7 @@ export default async function decorate(block) {
           'details',
           { style: 'margin-top:12px;' },
           h('summary', { className: 'mob-summary' }, 'View Shared A2UI v1.0 JSONL Stream'),
-          h('pre', { className: 'mob-pre' }, state.jsonlText),
+          h('pre', { className: 'mob-pre' }, jsonlText),
         ),
       ),
     );
