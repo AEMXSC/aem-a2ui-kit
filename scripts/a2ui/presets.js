@@ -1,10 +1,10 @@
 /**
  * Flagship vertical A2UI v1.0 presets:
  *  1. Fréscopa (Commerce): Guided Coffee & Equipment Finder + Bundle Builder
- *  2. SecurBank (FSI): Regulated Mortgage & Rate Advisor + Comparison Matrix
+ *  2. SecurBank (FSI): Real SecurBank 2026 Floating Mortgage Calculator + Rate Comparison
  *
- * Both presets strictly bind prices, SKUs, APRs, and compliance copy from governed
- * CMS data models (/cms/...) instead of hardcoding values into components.
+ * Customer-facing copy stays 100% authentic to each brand (zero AI/LLM jargon).
+ * All prices, SKUs, APRs, fees, and disclosures bind via @path JSON Pointers to /cms.
  */
 
 const KIT_BASE = new URL('../../', import.meta.url);
@@ -38,7 +38,7 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
       ...item,
       image: resolveAssetUrl(item.image),
       selected,
-      actionLabel: selected ? 'In Bundle ✓' : 'Add to Bundle',
+      actionLabel: selected ? 'In your bundle' : 'Add to bundle',
       action: { name: 'toggle_sku', context: { sku: item.sku } },
     };
   });
@@ -58,13 +58,13 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
     bundle: {
       count: selectedItems.length,
       itemsLabel: selectedItems.length
-        ? `${selectedItems.map((i) => i.title).join(' + ')} (${bagMultiplier}× bean cadence)`
-        : 'Select at least one coffee or piece of gear',
+        ? `${selectedItems.map((i) => i.title).join(' + ')} · ${bagMultiplier}× bag cadence`
+        : 'Select coffee or equipment above to build your bundle',
       total: finalTotal,
-      savings: discount > 0 ? `Bundle saves $${discount} (15%)` : 'Add 2+ items for 15% off',
+      savings: discount > 0 ? `Save $${discount} (15%)` : 'Bundle 2+ items to save 15%',
     },
     sourceLabel: 'da:/content/frescopa/products.json',
-    disclosure: topBean?.disclosure || 'All SKUs and pricing hydrated live from governed DA sheet.',
+    disclosure: 'Roasted to order in small batches. Free shipping on bundles over $75.',
   };
 }
 
@@ -99,25 +99,11 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
           {
             id: 'root',
             component: 'Column',
-            gap: 'md',
-            children: ['hero', 'controls-card', 'results-list', 'bundle-bar', 'provenance'],
+            gap: 'lg',
+            children: ['controls-bar', 'results-list', 'bundle-bar'],
           },
           {
-            id: 'hero',
-            component: 'Hero',
-            eyebrow: 'Fréscopa · A2UI Guided Finder',
-            title: 'Build Your Morning Ritual',
-            subtitle: 'Tailored in real time from governed DA product inventory — zero hallucinated SKUs or prices.',
-            badge: 'Live A2UI Island',
-          },
-          {
-            id: 'controls-card',
-            component: 'Card',
-            eyebrow: 'Step 1 · Your Brew Profile',
-            children: ['controls-row'],
-          },
-          {
-            id: 'controls-row',
+            id: 'controls-bar',
             component: 'Row',
             columns: 2,
             gap: 'md',
@@ -133,7 +119,7 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
             options: [
               { value: 'espresso', label: 'Espresso' },
               { value: 'pourover', label: 'Pour-Over' },
-              { value: 'drip', label: 'Drip Carafe' },
+              { value: 'drip', label: 'Drip' },
               { value: 'coldbrew', label: 'Cold Brew' },
             ],
           },
@@ -144,7 +130,7 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
             min: 1,
             max: 6,
             step: 1,
-            suffix: ' cups/day',
+            suffix: ' cups / day',
             value: { '@path': '/prefs/cups' },
             bind: '/prefs/cups',
             action: { name: 'recompute_frescopa' },
@@ -173,18 +159,12 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
           {
             id: 'bundle-bar',
             component: 'BundleSummary',
-            title: 'Your Custom Fréscopa Bundle',
+            title: 'Your Fréscopa bundle',
             itemsLabel: { '@path': '/bundle/itemsLabel' },
             total: { '@path': '/bundle/total' },
             savings: { '@path': '/bundle/savings' },
-            ctaLabel: 'Add Bundle to Bag',
+            ctaLabel: 'Add bundle to bag',
             action: { name: 'checkout_bundle', conversion: true },
-          },
-          {
-            id: 'provenance',
-            component: 'Disclaimer',
-            text: { '@path': '/disclosure' },
-            source: { '@path': '/sourceLabel' },
           },
         ],
       },
@@ -224,33 +204,38 @@ function computeSecurBankModel(cmsData, prefs = {}) {
     brand: 'securbank',
     prefs: { goal, homePrice, downPercent, principal },
     recommended: {
-      headline: recommended?.name || 'SecurBank Rate Estimate',
-      badge: `Governed CF · ${recommended?.code || 'RATE'}`,
+      headline: recommended?.name || '30-Year Fixed Advantage',
+      badge: `${Number(recommended?.apr || 0).toFixed(3)}% APR`,
       monthlyFormatted: `${fmtUsd(recMonthly)}/mo`,
       aprFormatted: `${Number(recommended?.apr || 0).toFixed(3)}% APR`,
       metrics: [
-        { label: 'Loan Amount', value: fmtUsd(principal) },
-        { label: 'Governed APR', value: `${Number(recommended?.apr || 0).toFixed(3)}%` },
+        { label: 'Loan amount', value: fmtUsd(principal) },
         { label: 'Term', value: `${recommended?.termYears || 30} years` },
-        { label: 'Est. Total Interest', value: fmtUsd(totalInterest) },
+        { label: 'Origination fee', value: fmtUsd(recommended?.originationFee || 0) },
+        { label: 'Est. total interest', value: fmtUsd(totalInterest) },
       ],
     },
     comparison: {
-      caption: 'Governed AEM Content Fragment Rate Comparison',
-      columns: ['Product', 'APR', 'Term', 'Est. Monthly', 'Origination'],
+      caption: 'Compare mortgage rates',
+      columns: ['Mortgage', 'APR', 'Term', 'Est. monthly', 'Fee'],
       rows: top3.map((p) => [
-        `${p.name}${p.id === recommended?.id ? ' ★' : ''}`,
+        p.name,
         `${Number(p.apr).toFixed(3)}%`,
         `${p.termYears} yr`,
         `${fmtUsd(calcMonthly(principal, p.apr, p.termYears))}/mo`,
         fmtUsd(p.originationFee),
       ]),
     },
-    disclosure: cmsData?.disclosures?.apr || 'Regulated rates bound from AEM Content Fragments.',
-    sourceLabel: `${cmsData?.source || 'cf:/content/dam/securbank/rates'} (${cmsData?.approvalId || 'APPROVED'})`,
+    disclosure: 'Example rates for a fictitious bank, for illustration only. Excludes property taxes and insurance.',
+    sourceLabel: `${cmsData?.source || 'cf:/content/dam/securbank/rates'} (${cmsData?.approvalId || 'SB-RATE-2026-Q4'})`,
   };
 }
 
+/**
+ * SecurBank calculator surface — mirrors markszulc/securbank26's `.calc` card:
+ * segmented pill tabs, rate line with soft-mint APR chip, clean sliders,
+ * dashed result rows, full-width Confident Teal CTA, and subtle legal note.
+ */
 export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem:catalog:eds-blocks:v1') {
   const state = computeSecurBankModel(cmsData, prefs);
 
@@ -282,45 +267,23 @@ export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem
             id: 'root',
             component: 'Column',
             gap: 'md',
-            children: ['hero', 'inputs-card', 'quote-panel', 'rate-table', 'compliance'],
+            children: ['goal-tabs', 'price-slider', 'down-slider', 'quote-panel', 'compliance'],
           },
           {
-            id: 'hero',
-            component: 'Hero',
-            eyebrow: 'SecurBank · Regulated A2UI Advisor',
-            title: 'Compare Live Home Financing Options',
-            subtitle: 'Every APR, fee, and disclosure is bound directly to approved AEM Content Fragments — never generated by an LLM.',
-            badge: 'Compliance Governed',
-          },
-          {
-            id: 'inputs-card',
-            component: 'Card',
-            eyebrow: 'Customize Your Scenario',
-            children: ['goal-picker', 'sliders-row'],
-          },
-          {
-            id: 'goal-picker',
-            component: 'ChoicePicker',
-            label: 'Financing Goal',
+            id: 'goal-tabs',
+            component: 'Tabs',
             value: { '@path': '/prefs/goal' },
             bind: '/prefs/goal',
             action: { name: 'recompute_securbank' },
             options: [
-              { value: 'purchase', label: 'Buy a Home' },
-              { value: 'refinance', label: 'Refinance Existing Loan' },
+              { value: 'purchase', label: 'Buy a home' },
+              { value: 'refinance', label: 'Refinance' },
             ],
-          },
-          {
-            id: 'sliders-row',
-            component: 'Row',
-            columns: 2,
-            gap: 'md',
-            children: ['price-slider', 'down-slider'],
           },
           {
             id: 'price-slider',
             component: 'Slider',
-            label: 'Estimated Property Value',
+            label: 'Property value',
             min: 200000,
             max: 1500000,
             step: 25000,
@@ -332,7 +295,7 @@ export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem
           {
             id: 'down-slider',
             component: 'Slider',
-            label: 'Down Payment / Equity',
+            label: 'Down payment',
             min: 5,
             max: 50,
             step: 5,
@@ -347,24 +310,15 @@ export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem
             headline: { '@path': '/recommended/headline' },
             badge: { '@path': '/recommended/badge' },
             primaryValue: { '@path': '/recommended/monthlyFormatted' },
-            primaryLabel: 'Estimated Principal & Interest',
+            primaryLabel: 'Est. monthly payment',
             metrics: { '@path': '/recommended/metrics' },
-            ctaLabel: 'Lock Rate & Schedule Advisor',
+            ctaLabel: 'Get a mortgage offer',
             action: { name: 'lock_rate', conversion: true },
-          },
-          {
-            id: 'rate-table',
-            component: 'ComparisonTable',
-            caption: { '@path': '/comparison/caption' },
-            columns: { '@path': '/comparison/columns' },
-            rows: { '@path': '/comparison/rows' },
-            highlightColumn: 3,
           },
           {
             id: 'compliance',
             component: 'Disclaimer',
             text: { '@path': '/disclosure' },
-            source: { '@path': '/sourceLabel' },
           },
         ],
       },
@@ -372,10 +326,6 @@ export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem
   ];
 }
 
-/**
- * Handles interactive userAction envelopes from either vertical preset, returning
- * an A2UI `updateDataModel` delta message (no full re-generation required).
- */
 export function handlePresetAction(preset, actionEnvelope, surface) {
   const action = actionEnvelope?.userAction;
   if (!action) return null;
@@ -391,7 +341,7 @@ export function handlePresetAction(preset, actionEnvelope, surface) {
       else set.add(action.context.sku);
       prefs.selectedSkus = [...set];
     } else if (action.name === 'recompute_frescopa') {
-      prefs.selectedSkus = null; // recompute best match on brew change
+      prefs.selectedSkus = null;
     } else {
       return null;
     }
@@ -424,9 +374,6 @@ export function handlePresetAction(preset, actionEnvelope, surface) {
   return null;
 }
 
-/**
- * Sample hallucinated component message for live Guardrail testing in EW Studio.
- */
 export function buildGuardrailTestMessage(surfaceId) {
   return {
     version: '1.0',

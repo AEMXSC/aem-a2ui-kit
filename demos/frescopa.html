@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fréscopa Atelier · Guided Coffee Finder (AEM EDS + A2UI)</title>
+  <title>Fréscopa Atelier · Coffee &amp; Equipment</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="../styles/frescopa-fonts.css" />
   <link rel="stylesheet" href="../catalogs/eds-blocks/eds-blocks.css" />
   <link rel="stylesheet" href="../catalogs/spectrum/spectrum.css" />
   <link rel="stylesheet" href="../blocks/a2ui-surface/a2ui-surface.css" />
   <style>
-    /* Official Fréscopa Atelier tokens & layout from AEMXSC/frescopa26/styles/brand.css */
+    /* Matches AEMXSC/frescopa26/styles/brand.css, styles.css, header.css, hero.css */
     :root {
       --burgundy: oklch(34% 0.093 25deg);
       --burgundy-deep: oklch(27.5% 0.082 26deg);
@@ -42,13 +42,12 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Official Fréscopa Header (frescopa26/blocks/header/header.css) */
     .fr-header {
       background-color: var(--charcoal);
       border-bottom: 1px solid oklch(40% 0.020 55deg);
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
     }
 
     .fr-nav {
@@ -62,17 +61,7 @@
       gap: 24px;
     }
 
-    .fr-logo {
-      display: inline-flex;
-      align-items: center;
-      text-decoration: none;
-    }
-
-    .fr-logo img {
-      height: 30px;
-      width: auto;
-      display: block;
-    }
+    .fr-logo img { height: 30px; width: auto; display: block; }
 
     .fr-nav-links {
       display: flex;
@@ -82,27 +71,13 @@
       font-weight: 500;
     }
 
-    .fr-nav-links a {
-      color: var(--cream);
-      text-decoration: none;
-    }
-
+    .fr-nav-links a { color: var(--cream); text-decoration: none; }
     .fr-nav-links a:hover { color: var(--amber); }
 
-    .fr-nav-cta {
-      padding: 8px 16px;
-      border-radius: 999px;
-      background: var(--terracotta);
-      color: var(--cream) !important;
-      font-weight: 600;
-    }
-
-    .fr-nav-cta:hover { background: var(--terracotta-deep); }
-
-    /* Official Fréscopa Full-Bleed Editorial Hero (frescopa26/blocks/hero/hero.css) */
+    /* Full-bleed Hero — matches frescopa26/blocks/hero/hero.css */
     .fr-hero {
       position: relative;
-      min-height: 440px;
+      min-height: 500px;
       display: flex;
       align-items: center;
       overflow: hidden;
@@ -110,26 +85,16 @@
       color: var(--cream);
     }
 
-    .fr-hero-media {
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-    }
-
-    .fr-hero-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
+    .fr-hero-media { position: absolute; inset: 0; z-index: 0; }
+    .fr-hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .fr-hero-media::after {
       content: '';
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(92deg, oklch(18% 0.02 45deg / 84%) 0%, oklch(18% 0.02 45deg / 52%) 42%, transparent 72%),
-        linear-gradient(0deg, oklch(16% 0.02 45deg / 60%) 0%, transparent 42%);
+        linear-gradient(92deg, oklch(18% 0.02 45deg / 82%) 0%, oklch(18% 0.02 45deg / 50%) 34%, transparent 64%),
+        linear-gradient(0deg, oklch(16% 0.02 45deg / 60%) 0%, transparent 42%),
+        linear-gradient(oklch(16% 0.02 45deg / 40%) 0%, transparent 18%);
     }
 
     .fr-hero-inner {
@@ -138,17 +103,15 @@
       width: 100%;
       max-width: var(--content);
       margin: 0 auto;
-      padding: 56px var(--gutter);
+      padding: 64px var(--gutter);
     }
 
-    .fr-hero-copy {
-      max-width: 580px;
-    }
+    .fr-hero-copy { max-width: 600px; }
 
     .fr-eyebrow {
       display: block;
       font-size: 0.75rem;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.2em;
       color: var(--amber);
@@ -158,58 +121,89 @@
     .fr-hero h1 {
       margin: 0;
       font-family: 'Schibsted Grotesk', system-ui, sans-serif;
-      font-size: clamp(2.3rem, 1.5rem + 3vw, 3.6rem);
+      font-size: clamp(2.5rem, 1.6rem + 3.2vw, 4.1rem);
       font-weight: 800;
-      line-height: 1.05;
+      line-height: 1.03;
       letter-spacing: -0.02em;
       color: var(--cream);
     }
 
     .fr-hero p {
       margin: 18px 0 0;
-      font-size: 1.0625rem;
+      font-size: 1.1rem;
       color: var(--cream-soft);
       line-height: 1.6;
     }
 
-    /* Main Content Sections */
     .fr-section {
       max-width: var(--content);
       margin: 0 auto;
-      padding: 56px var(--gutter);
+      padding: 64px var(--gutter);
     }
 
-    .fr-section-alt {
+    .fr-section-head {
+      margin-bottom: 32px;
+      max-width: 640px;
+    }
+
+    .fr-section-head h2 {
+      margin: 0 0 8px;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--burgundy);
+    }
+
+    .fr-section-head p {
+      margin: 0;
+      color: var(--ink-soft);
+    }
+
+    .fr-story-band {
       background: var(--paper-2);
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
     }
 
-    .fr-pillars {
+    .fr-story-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 24px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 48px;
+      align-items: center;
     }
 
-    .fr-pillar h3 {
-      margin: 0 0 8px;
+    @media (max-width: 820px) {
+      .fr-story-grid { grid-template-columns: 1fr; }
+    }
+
+    .fr-story-grid img {
+      width: 100%;
+      border-radius: 22px;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fr-story-grid h2 {
+      margin: 0 0 12px;
       font-family: 'Schibsted Grotesk', system-ui, sans-serif;
-      font-size: 1.2rem;
-      font-weight: 700;
+      font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
       color: var(--burgundy);
+      line-height: 1.15;
     }
 
-    .fr-pillar p {
+    .fr-story-grid p {
       margin: 0;
-      font-size: 0.9375rem;
       color: var(--ink-soft);
     }
 
     .fr-footer {
       background: var(--charcoal);
       color: var(--cream-soft);
-      padding: 36px var(--gutter);
-      font-size: 0.875rem;
+      padding: 40px var(--gutter);
+      font-size: 0.9rem;
     }
 
     .fr-footer-inner {
@@ -230,32 +224,39 @@
         <img src="../assets/frescopa/frescopa-logo-light.svg" alt="Fréscopa" />
       </a>
       <div class="fr-nav-links">
+        <a href="#finder">Coffee Finder</a>
+        <a href="#roastery">Our Roastery</a>
         <a href="../index.html">Kit Hub</a>
         <a href="./securbank.html">SecurBank</a>
-        <a class="fr-nav-cta" href="../tools/a2ui-studio/studio.html?demo=1&preset=frescopa">Open in EW Studio</a>
+        <a href="./spectrum.html">Spectrum 2</a>
       </div>
     </nav>
   </header>
 
   <section class="fr-hero">
     <div class="fr-hero-media">
-      <img src="../assets/frescopa/img/hero-1.jpg" alt="Fréscopa Autumn House Blend coffee on a café table" />
+      <img src="../assets/frescopa/img/hero-1.jpg" alt="Fréscopa Autumn House Blend coffee on a wooden café table" />
     </div>
     <div class="fr-hero-inner">
       <div class="fr-hero-copy">
-        <span class="fr-eyebrow">Fréscopa Atelier · Hybrid AEM EDS</span>
-        <h1>Small-batch coffee, dialed to how you actually brew.</h1>
+        <span class="fr-eyebrow">Autumn Harvest · Small-Batch Roastery</span>
+        <h1>Coffee roasted for the way you brew at home.</h1>
         <p>
-          Static CDN-cached storytelling above and below, paired with an inline A2UI v1.0 coffee and equipment
-          finder hydrated directly from Fréscopa's governed DA inventory.
+          Dial in your daily ritual. Pick your brew method and cadence below to pair seasonal single origins
+          with precision Fréscopa bar equipment.
         </p>
       </div>
     </div>
   </section>
 
   <main>
-    <!-- Inline A2UI Surface Block (authored in DA as an "A2UI Surface" block table) -->
-    <section class="fr-section" aria-label="Interactive Coffee Finder">
+    <section class="fr-section" id="finder" aria-label="Coffee and equipment finder">
+      <div class="fr-section-head">
+        <h2>Find your morning ritual</h2>
+        <p>Select how you brew and how many cups you pour each day. Bundle any two items to save 15%.</p>
+      </div>
+
+      <!-- Inline A2UI Surface Block (authored in DA as an A2UI Surface block table) -->
       <div class="a2ui-surface">
         <div><div>Preset</div><div>frescopa</div></div>
         <div><div>Catalog</div><div>eds-blocks</div></div>
@@ -264,21 +265,18 @@
       </div>
     </section>
 
-    <div class="fr-section-alt">
+    <div class="fr-story-band" id="roastery">
       <section class="fr-section">
-        <div class="fr-pillars">
-          <article class="fr-pillar">
-            <h3>Governed DA Inventory</h3>
-            <p>Every SKU, tasting note, image, and price binds to <code>/cms/items</code> from DA — agents assemble the experience without inventing commercial facts.</p>
-          </article>
-          <article class="fr-pillar">
-            <h3>Zero-Framework EDS Delivery</h3>
-            <p>The live finder runs as pure vanilla ES modules styled with Fréscopa Atelier tokens, preserving Edge Delivery speed and Core Web Vitals.</p>
-          </article>
-          <article class="fr-pillar">
-            <h3>Measured in AEM Optel</h3>
-            <p>Every surface render, brew-profile adjustment, and bundle checkout emits cookieless <code>sampleRUM</code> checkpoints.</p>
-          </article>
+        <div class="fr-story-grid">
+          <img src="../assets/frescopa/img/cafe.jpg" alt="Fréscopa espresso bar and pastries" loading="lazy" />
+          <div>
+            <span class="fr-eyebrow" style="color: var(--terracotta);">From Origin to Cup</span>
+            <h2>Roasted weekly, shipped within 48 hours.</h2>
+            <p>
+              Every Fréscopa lot is cupped and profiled in small batches for clarity, sweetness, and balance—whether
+              you pull double ristrettos at dawn or steep a cold carafe overnight.
+            </p>
+          </div>
         </div>
       </section>
     </div>
@@ -287,7 +285,7 @@
   <footer class="fr-footer">
     <div class="fr-footer-inner">
       <img src="../assets/frescopa/frescopa-logo-light.svg" alt="Fréscopa" style="height: 24px; width: auto;" />
-      <span>Fréscopa is a fictitious Adobe demonstration brand · AEM Edge Delivery Services + A2UI v1.0</span>
+      <span>Fréscopa is a fictitious Adobe demonstration brand.</span>
     </div>
   </footer>
 

@@ -1,17 +1,10 @@
 /**
  * AEM Edge Delivery Services (EDS) Block: `a2ui-surface`
  *
- * Authorable in DA as a standard key-value block table:
- *   | A2UI Surface |                              |
- *   | Preset       | frescopa                     |
- *   | Catalog      | eds-blocks                   |
- *   | CMS Source   | /content/frescopa/products.json |
- *   | CMS Type     | da-sheet                     |
- *   | Stream       | /a2ui/surfaces/finder.jsonl  | (optional)
- *
- * Renders inline inside any static EDS page (hybrid architecture, not a chat shell),
- * preserves static fallback content for crawlers, enforces catalog guardrails,
- * and emits AEM Operational Telemetry (Optel / sampleRUM) checkpoints.
+ * Renders seamlessly inside a real customer brand page with ZERO developer clutter.
+ * Optional presenter controls (A2UI stream, Spectrum 2 renderer switch, AEM Optel
+ * telemetry, and EW Studio deep link) live in a discreet floating Adobe Spectrum 2
+ * dock at bottom-right when enabled.
  */
 import { createSurfaceStore, parseJsonl } from '../../scripts/a2ui/protocol.js';
 import { renderSurface, h } from '../../scripts/a2ui/render-engine.js';
@@ -79,100 +72,116 @@ export default async function decorate(block) {
   const store = createSurfaceStore();
   const statusBanner = h('div', { className: 'a2ui-block-toast', role: 'status', 'aria-live': 'polite' });
   const surfaceMount = h('div', { className: 'a2ui-block-mount' });
-  const inspectorMount = h('aside', { className: 'a2ui-inspector', hidden: true });
-
-  // Header toolbar (lightweight demo/catalog switcher + Optel badge)
-  const optelPill = h('span', { className: 'a2ui-optel-pill' }, 'Optel: 0 events');
-  const toggleBtn = h('button', {
-    type: 'button',
-    className: 'a2ui-tool-btn',
-    onClick: () => {
-      inspectorMount.hidden = !inspectorMount.hidden;
-      toggleBtn.textContent = inspectorMount.hidden ? 'Inspect A2UI + Optel' : 'Hide Inspector';
-    },
-  }, 'Inspect A2UI + Optel');
-
-  const catalogSwitch = h('button', {
-    type: 'button',
-    className: 'a2ui-tool-btn',
-    onClick: () => {
-      activeCatalogKind = activeCatalogKind === 'eds-blocks' ? 'spectrum' : 'eds-blocks';
-      catalogSwitch.textContent = activeCatalogKind === 'eds-blocks'
-        ? 'Switch Renderer → Spectrum 2'
-        : 'Switch Renderer → EDS Blocks';
-      paint();
-    },
-  }, activeCatalogKind === 'eds-blocks' ? 'Switch Renderer → Spectrum 2' : 'Switch Renderer → EDS Blocks');
-
-  const chrome = cfg.inspector
-    ? h(
-      'div',
-      { className: 'a2ui-block-chrome' },
-      h('span', { className: 'a2ui-chrome-label' }, `A2UI v1.0 Island · ${cfg.preset}`),
-      h('div', { className: 'a2ui-chrome-actions' }, optelPill, catalogSwitch, toggleBtn),
-    )
-    : null;
 
   block.classList.add('a2ui-surface-block');
-  block.replaceChildren(...[chrome, surfaceMount, statusBanner, inspectorMount].filter(Boolean));
+  block.replaceChildren(surfaceMount, statusBanner);
+
+  // Discreet floating Adobe Spectrum 2 Presenter Dock (zero chrome on the customer UI itself)
+  let drawerOpen = false;
+  let dockBtn = null;
+  let drawerPanel = null;
+
+  if (cfg.inspector) {
+    dockBtn = h('button', {
+      type: 'button',
+      className: 'a2ui-dock-btn',
+      'aria-expanded': 'false',
+      onClick: () => {
+        drawerOpen = !drawerOpen;
+        dockBtn.setAttribute('aria-expanded', String(drawerOpen));
+        drawerPanel.hidden = !drawerOpen;
+        if (drawerOpen) paintInspector(store.get(activeSurfaceId));
+      },
+    }, 'A2UI · Optel');
+
+    drawerPanel = h('aside', {
+      className: 'a2ui-s2-drawer',
+      'aria-label': 'A2UI & AEM Optel Presenter Inspector',
+      hidden: true,
+    });
+
+    const dock = h('div', { className: 'a2ui-dock' }, drawerPanel, dockBtn);
+    document.body.append(dock);
+  }
 
   let activeSurfaceId = cfg.preset === 'securbank' ? 'securbank-quote' : 'frescopa-finder';
   let lastMessages = [];
 
   function paintInspector(surface) {
-    if (!cfg.inspector) return;
+    if (!cfg.inspector || !dockBtn || !drawerPanel || !surface) return;
     const summary = telemetry.summarize();
     const recent = telemetry.events().slice(-6).reverse();
-    optelPill.textContent = `Optel: ${summary.totalEvents} · ${summary.conversions} conv`;
+    dockBtn.textContent = `A2UI · Optel (${summary.totalEvents})`;
 
+    if (!drawerOpen) return;
     const lastEvent = recent[0];
-    inspectorMount.replaceChildren(
+    const studioHref = new URL(`tools/a2ui-studio/studio.html?demo=1&preset=${cfg.preset}`, BASE).href;
+
+    drawerPanel.replaceChildren(
+      h(
+        'header',
+        { className: 'a2ui-s2-drawer-head' },
+        h(
+          'div',
+          {},
+          h('strong', {}, 'A2UI v1.0 · Presenter Inspector'),
+          h('span', { className: 'a2ui-s2-sub' }, `${surface.surfaceId} · ${activeCatalogKind}`),
+        ),
+        h('button', {
+          type: 'button',
+          className: 'a2ui-s2-close',
+          'aria-label': 'Close inspector',
+          onClick: () => {
+            drawerOpen = false;
+            dockBtn.setAttribute('aria-expanded', 'false');
+            drawerPanel.hidden = true;
+          },
+        }, '×'),
+      ),
       h(
         'div',
-        { className: 'a2ui-insp-grid' },
-        h(
-          'div',
-          { className: 'a2ui-insp-col' },
-          h('h4', {}, 'AEM Optel Checkpoints (sampleRUM)'),
-          h(
-            'div',
-            { className: 'a2ui-insp-kpis' },
-            h('span', {}, `Surfaces: ${summary.surfacesRendered}`),
-            h('span', {}, `Actions: ${summary.userActions}`),
-            h('span', {}, `Conversions: ${summary.conversions}`),
-            h('span', {}, `Fallbacks: ${summary.fallbacks}`),
-          ),
-          h(
-            'ul',
-            { className: 'a2ui-insp-log' },
-            recent.map((e) => h(
-              'li',
-              {},
-              h('code', {}, e.checkpoint),
-              ` ${e.source} → ${e.target}`,
-              e.latencyMs != null ? ` (${e.latencyMs}ms)` : '',
-            )),
-          ),
-          lastEvent ? h(
-            'details',
-            { className: 'a2ui-insp-xdm' },
-            h('summary', {}, 'AA / CJA XDM Event Preview (future adapter)'),
-            h('pre', {}, JSON.stringify(toAepXdmPreview(lastEvent), null, 2)),
-          ) : null,
-        ),
-        h(
-          'div',
-          { className: 'a2ui-insp-col' },
-          h('h4', {}, 'Live A2UI Data Model (Governed CMS Pointers)'),
-          h('pre', { className: 'a2ui-insp-pre' }, JSON.stringify({
-            surfaceId: surface.surfaceId,
-            catalogId: activeCatalogKind === 'spectrum' ? spectrumCatalog.catalogId : edsCatalog.catalogId,
-            prefs: surface.model.get('/prefs'),
-            bundle: surface.model.get('/bundle') || surface.model.get('/recommended'),
-            source: surface.model.get('/sourceLabel'),
-          }, null, 2)),
-        ),
+        { className: 'a2ui-s2-drawer-actions' },
+        h('button', {
+          type: 'button',
+          className: 'a2ui-s2-btn-accent',
+          onClick: () => {
+            activeCatalogKind = activeCatalogKind === 'eds-blocks' ? 'spectrum' : 'eds-blocks';
+            paint();
+          },
+        }, activeCatalogKind === 'eds-blocks' ? 'Switch Renderer → Spectrum 2' : 'Switch Renderer → Brand EDS'),
+        h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open EW Studio'),
       ),
+      h(
+        'div',
+        { className: 'a2ui-s2-kpis' },
+        h('div', {}, h('span', {}, 'Surfaces'), h('strong', {}, summary.surfacesRendered)),
+        h('div', {}, h('span', {}, 'Actions'), h('strong', {}, summary.userActions)),
+        h('div', {}, h('span', {}, 'Conversions'), h('strong', {}, summary.conversions)),
+        h('div', {}, h('span', {}, 'Fallbacks'), h('strong', {}, summary.fallbacks)),
+      ),
+      h('h4', { className: 'a2ui-s2-sec-title' }, 'AEM Optel Checkpoints (sampleRUM)'),
+      h(
+        'ul',
+        { className: 'a2ui-s2-log' },
+        recent.map((e) => h(
+          'li',
+          {},
+          h('code', {}, e.checkpoint),
+          ` ${e.source} → ${e.target}`,
+        )),
+      ),
+      h('h4', { className: 'a2ui-s2-sec-title' }, 'Governed CMS Data Binding'),
+      h('pre', { className: 'a2ui-s2-pre' }, JSON.stringify({
+        source: surface.model.get('/sourceLabel'),
+        prefs: surface.model.get('/prefs'),
+        output: surface.model.get('/bundle') || surface.model.get('/recommended'),
+      }, null, 2)),
+      lastEvent ? h(
+        'details',
+        { className: 'a2ui-s2-details' },
+        h('summary', {}, 'AA / CJA XDM Event Preview'),
+        h('pre', { className: 'a2ui-s2-pre' }, JSON.stringify(toAepXdmPreview(lastEvent), null, 2)),
+      ) : null,
     );
   }
 
@@ -180,7 +189,7 @@ export default async function decorate(block) {
     statusBanner.textContent = text;
     statusBanner.classList.add('is-visible');
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => statusBanner.classList.remove('is-visible'), 4500);
+    showToast._timer = setTimeout(() => statusBanner.classList.remove('is-visible'), 4200);
   }
 
   function onAction(envelope, surface) {
@@ -193,11 +202,9 @@ export default async function decorate(block) {
     }
     const name = envelope.userAction.name;
     if (name === 'checkout_bundle') {
-      showToast(`Fréscopa bundle added ($${surface.model.get('/bundle/total')}) — Optel checkpoint "a2ui:conversion" emitted.`);
+      showToast(`Added bundle ($${surface.model.get('/bundle/total')}) to your bag.`);
     } else if (name === 'lock_rate') {
-      showToast(`SecurBank rate lock requested (${surface.model.get('/recommended/monthlyFormatted')}) — Optel checkpoint "a2ui:conversion" emitted.`);
-    } else {
-      showToast(`A2UI userAction "${name}" dispatched.`);
+      showToast(`Mortgage illustration saved (${surface.model.get('/recommended/monthlyFormatted')}).`);
     }
     paintInspector(surface);
   }
@@ -220,7 +227,6 @@ export default async function decorate(block) {
     paintInspector(surface);
   }
 
-  // Hydrate governed CMS data first, then stream/apply A2UI surface messages
   const hydrated = await hydrateFromCms({
     url: cmsUrl,
     type: cmsType,
@@ -252,7 +258,5 @@ export default async function decorate(block) {
   });
 
   paint();
-
-  // Expose live handles for Experience Workspace / debugging
   block.a2ui = { store, telemetry, repaint: paint };
 }

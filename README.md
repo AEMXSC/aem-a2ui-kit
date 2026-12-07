@@ -19,6 +19,7 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 ## Live Demo (GitHub Pages)
 
 - **Kit Hub:** https://aemxsc.github.io/aem-a2ui-kit/
+- **Adobe Spectrum 2 Demo:** https://aemxsc.github.io/aem-a2ui-kit/demos/spectrum.html
 - **Fréscopa Commerce Hybrid Demo:** https://aemxsc.github.io/aem-a2ui-kit/demos/frescopa.html
 - **SecurBank FSI Hybrid Demo:** https://aemxsc.github.io/aem-a2ui-kit/demos/securbank.html
 - **Experience Workspace A2UI Studio (`?demo=1`):** https://aemxsc.github.io/aem-a2ui-kit/tools/a2ui-studio/studio.html?demo=1

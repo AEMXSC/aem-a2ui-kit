@@ -1,6 +1,6 @@
 /**
  * AEM Edge Delivery Services (EDS) Block Catalog Renderer.
- * Zero-framework, dependency-free vanilla DOM widgets styled via EDS tokens.
+ * Mirrors the exact DOM patterns of Fréscopa Atelier (.cards) and SecurBank 2026 (.calc).
  */
 
 function formatMoney(val) {
@@ -105,12 +105,7 @@ export function createEdsWidgets() {
       return h(
         'header',
         { className: 'eds-hero' },
-        h(
-          'div',
-          { className: 'eds-hero-meta' },
-          props.eyebrow ? h('span', { className: 'eds-eyebrow' }, props.eyebrow) : null,
-          props.badge ? h('span', { className: 'eds-badge eds-tone-accent' }, props.badge) : null,
-        ),
+        props.eyebrow ? h('span', { className: 'eds-eyebrow' }, props.eyebrow) : null,
         h('h2', { className: 'eds-hero-title' }, props.title || ''),
         props.subtitle ? h('p', { className: 'eds-hero-sub' }, props.subtitle) : null,
         children,
@@ -127,8 +122,8 @@ export function createEdsWidgets() {
           { className: 'eds-product-media' },
           props.image
             ? h('img', { src: props.image, alt: props.title || '', loading: 'lazy' })
-            : h('div', { className: 'eds-product-swatch', 'aria-hidden': 'true' }, props.sku || 'SKU'),
-          props.badge ? h('span', { className: 'eds-badge eds-tone-accent eds-product-badge' }, props.badge) : null,
+            : h('div', { className: 'eds-product-swatch', 'aria-hidden': 'true' }, props.title || ''),
+          props.badge ? h('span', { className: 'eds-product-cat' }, props.badge) : null,
         ),
         h(
           'div',
@@ -141,20 +136,15 @@ export function createEdsWidgets() {
           ),
           props.subtitle ? h('p', { className: 'eds-product-sub' }, props.subtitle) : null,
           notes.length
-            ? h('div', { className: 'eds-chip-row' }, notes.map((n) => h('span', { className: 'eds-chip' }, n)))
+            ? h('p', { className: 'eds-product-notes' }, notes.join(' · '))
             : null,
-          h(
-            'div',
-            { className: 'eds-product-foot' },
-            props.sku ? h('span', { className: 'eds-sku' }, `DA SKU · ${props.sku}`) : null,
-            props.action
-              ? h('button', {
-                type: 'button',
-                className: `eds-btn ${props.selected ? 'eds-btn-secondary' : 'eds-btn-primary'}`,
-                onClick: () => triggerAction(props.action, { sku: props.sku, title: props.title }),
-              }, props.actionLabel || (props.selected ? 'Included in Bundle' : 'Select'))
-              : null,
-          ),
+          props.action
+            ? h('div', { className: 'eds-product-foot' }, h('button', {
+              type: 'button',
+              className: `eds-btn ${props.selected ? 'eds-btn-secondary' : 'eds-btn-primary'}`,
+              onClick: () => triggerAction(props.action, { sku: props.sku, title: props.title }),
+            }, props.actionLabel || (props.selected ? 'In your bundle' : 'Add to bundle')))
+            : null,
         ),
       );
     },
@@ -166,7 +156,7 @@ export function createEdsWidgets() {
         h(
           'div',
           { className: 'eds-bundle-info' },
-          h('div', { className: 'eds-eyebrow' }, props.title || 'Bundle Summary'),
+          h('div', { className: 'eds-bundle-title' }, props.title || 'Bundle summary'),
           h('div', { className: 'eds-bundle-items' }, props.itemsLabel || ''),
         ),
         h(
@@ -176,7 +166,7 @@ export function createEdsWidgets() {
             'div',
             { className: 'eds-bundle-totals' },
             h('strong', { className: 'eds-bundle-price' }, formatMoney(props.total)),
-            props.savings ? h('span', { className: 'eds-badge eds-tone-success' }, props.savings) : null,
+            props.savings ? h('span', { className: 'eds-bundle-save' }, props.savings) : null,
           ),
           props.action
             ? h('button', {
@@ -221,38 +211,36 @@ export function createEdsWidgets() {
     QuoteCalculator({ props, triggerAction, h }) {
       const metrics = Array.isArray(props.metrics) ? props.metrics : [];
       return h(
-        'section',
-        { className: 'eds-quote' },
+        'div',
+        { className: 'eds-calc-result' },
         h(
           'div',
-          { className: 'eds-quote-top' },
+          { className: 'eds-rate-line' },
+          h('span', { className: 'eds-rate-name' }, props.headline || 'Mortgage'),
+          props.badge ? h('span', { className: 'eds-rate-chip' }, props.badge) : null,
+        ),
+        h(
+          'div',
+          { className: 'eds-result-rows' },
+          metrics.map((m) => h(
+            'div',
+            { className: 'eds-result-row' },
+            h('span', {}, m.label || ''),
+            h('strong', {}, m.value ?? ''),
+          )),
           h(
             'div',
-            {},
-            props.badge ? h('span', { className: 'eds-badge eds-tone-success' }, props.badge) : null,
-            h('h3', { className: 'eds-quote-title' }, props.headline || 'Estimated Quote'),
-          ),
-          h(
-            'div',
-            { className: 'eds-quote-primary' },
-            h('div', { className: 'eds-quote-value' }, props.primaryValue || ''),
-            props.primaryLabel ? h('div', { className: 'eds-quote-label' }, props.primaryLabel) : null,
+            { className: 'eds-result-row eds-result-big' },
+            h('span', {}, props.primaryLabel || 'Est. monthly payment'),
+            h('strong', {}, props.primaryValue || ''),
           ),
         ),
-        metrics.length
-          ? h('div', { className: 'eds-metric-strip' }, metrics.map((m) => h(
-            'div',
-            { className: 'eds-metric' },
-            h('span', { className: 'eds-metric-label' }, m.label || ''),
-            h('strong', { className: 'eds-metric-val' }, m.value ?? ''),
-          )))
-          : null,
         props.action
-          ? h('div', { className: 'eds-quote-actions' }, h('button', {
+          ? h('button', {
             type: 'button',
-            className: 'eds-btn eds-btn-primary',
+            className: 'eds-btn eds-btn-primary eds-btn-full',
             onClick: () => triggerAction(props.action, { primaryValue: props.primaryValue }),
-          }, props.ctaLabel || 'Lock Rate'))
+          }, props.ctaLabel || 'Get a mortgage offer')
           : null,
       );
     },
@@ -272,12 +260,7 @@ export function createEdsWidgets() {
     },
 
     Disclaimer({ props, h }) {
-      return h(
-        'footer',
-        { className: 'eds-disclaimer' },
-        h('p', {}, props.text || ''),
-        props.source ? h('span', { className: 'eds-source-tag' }, `Governed source: ${props.source}`) : null,
-      );
+      return h('small', { className: 'eds-disclaimer' }, props.text || '');
     },
 
     Button({ props, triggerAction, h }) {
@@ -334,10 +317,10 @@ export function createEdsWidgets() {
       const max = Number(props.max ?? 100);
       const step = Number(props.step ?? 1);
       const value = Number(props.value ?? min);
-      const readout = h('span', { className: 'eds-slider-val' }, formatSliderValue(value, props.prefix, props.suffix));
+      const readout = h('strong', { className: 'eds-slider-val' }, formatSliderValue(value, props.prefix, props.suffix));
       return h(
         'div',
-        { className: 'eds-field' },
+        { className: 'eds-field eds-slider-box' },
         h(
           'div',
           { className: 'eds-slider-head' },
@@ -378,9 +361,8 @@ export function createEdsWidgets() {
       return h(
         'div',
         { className: 'eds-fallback', role: 'status' },
-        h('span', { className: 'eds-badge eds-tone-warning' }, 'A2UI Guardrail'),
-        h('strong', {}, props.label || props.originalType || 'Blocked component'),
-        h('p', {}, props.reason || 'Unapproved component blocked by catalog policy.'),
+        h('strong', {}, props.label || props.originalType || 'Component unavailable'),
+        h('p', {}, props.reason || 'This component is not enabled in the site catalog.'),
       );
     },
   };
