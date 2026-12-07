@@ -29,4 +29,3 @@
     "Fallback": { "category": "guardrail", "description": "Spectrum 2 Notice Alert rendered when guardrail blocks an unapproved component." }
   }
 }
-

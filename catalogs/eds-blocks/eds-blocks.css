@@ -452,4 +452,3 @@
 .a2ui-eds .eds-text { margin: 0; }
 .a2ui-eds .eds-divider { border: 0; border-top: 1px solid var(--eds-border); margin: 4px 0; }
 .a2ui-eds :focus-visible { outline: 3px solid var(--eds-accent); outline-offset: 3px; }
-/* aem-code-sync */

@@ -329,4 +329,3 @@ export default async function decorate(block) {
   paint();
   block.a2ui = { store, telemetry, repaint: paint };
 }
-/* aem-code-sync */

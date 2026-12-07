@@ -351,4 +351,3 @@ export function createSpectrumWidgets() {
     },
   };
 }
-/* aem-code-sync */
