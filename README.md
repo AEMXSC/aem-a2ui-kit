@@ -43,8 +43,9 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ![SecurBank Mortgage and Rate Advisor](docs/screenshots/securbank-demo.png)
 
-- **Switch `Visitor cohort`** (`First-Time Buyer`, `Refinance Saver`, `Move-Up Buyer`) → watch the **hero photography and copy personalize live** (`hero.webp` → `mortgage.webp` / `online.webp` / `cards.webp`) AND **A2UI structurally morph the card** (`Refinance Saver` replaces sliders with a governed 4-program `ComparisonTable` + Savings `MetricStrip`; `Move-Up Buyer` injects a Private Mortgage Banker Callback form).
-- **Type a question or click an intent chip** (`Compare rates + callback`, `Compare all programs`, `Advisor callback form`) → live composite layouts bound strictly to governed Content Fragment APRs.
+- **Switch `Visitor cohort`** (`First-Time Buyer`, `Refinance Saver`, `Move-Up Buyer`) → watch the **hero photography and copy personalize live** (`hero.webp` → `mortgage.webp` / `online.webp` / `cards.webp`) AND **A2UI structurally morph the card** (`Refinance Saver` injects a **live Current Mortgage Rate slider** that recalculates monthly savings, break-even months, and 5-yr net savings against governed APRs in real time; `Move-Up Buyer` injects a Private Mortgage Banker Callback form).
+- **Click `Show A2UI JSONL` → `Test rogue LLM guardrail`:** Injects an unconstrained LLM payload attempting an unapproved `4.25%` promo modal + `javascript:` URL and proves AEM + A2UI blocking the rogue widget (`1 blocked`), preserving the governed Content Fragment APRs, and logging an Optel `error` checkpoint.
+- **Bi-directional Step-2 Loop (Live AI):** Connect Gemini/OpenAI/Worker in `A2UI · Optel`, ask any free-form request, fill in any generated form/widget, and click its button — the runtime sends a structured `userAction` + captured form state back to the LLM to stream **Step 2** live.
 - **Click `Buy a home` / `Refinance` tabs and drag Property Value & Down Payment sliders** → recalculates loan amount, monthly P&I, and estimated total interest live via A2UI data bindings.
 - **Click `Get a mortgage offer`** → fires an A2UI `userAction` + AEM Optel `convert` checkpoint bound to the governed APR.
 - **Click bottom-right `A2UI · Optel` dock** → switch cohorts, push a live **30-Yr APR (%)** Content Fragment update across any active layout, or toggle `Brand EDS` ↔ `Spectrum 2`.
