@@ -1,5 +1,4 @@
 import {
-  decorateButtons,
   decorateIcons,
   decorateSections,
   decorateBlocks,
@@ -14,7 +13,6 @@ import {
  * Decorates the main element for DA-authored AEM Edge Delivery Services pages.
  */
 export function decorateMain(main) {
-  decorateButtons(main);
   decorateIcons(main);
   decorateSections(main);
   decorateBlocks(main);
