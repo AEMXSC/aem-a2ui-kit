@@ -16,6 +16,11 @@ import {
   getCohortPrefs,
   handlePresetAction,
 } from '../../scripts/a2ui/presets.js';
+import {
+  INTENT_PROMPTS,
+  classifyIntent,
+  composeIntentLayout,
+} from '../../scripts/a2ui/intent-composer.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS, toAepXdmPreview } from '../../scripts/a2ui/telemetry.js';
 import { addToCommerceCart, fetchCommerceProducts } from '../../scripts/a2ui/commerce-bridge.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
@@ -81,10 +86,11 @@ export default async function decorate(block) {
 
   const store = createSurfaceStore();
   const statusBanner = h('div', { className: 'a2ui-block-toast', role: 'status', 'aria-live': 'polite' });
+  const intentBar = h('div', { className: 'a2ui-intent-bar', 'data-brand': cfg.preset });
   const surfaceMount = h('div', { className: 'a2ui-block-mount' });
 
   block.classList.add('a2ui-surface-block');
-  block.replaceChildren(surfaceMount, statusBanner);
+  block.replaceChildren(intentBar, surfaceMount, statusBanner);
 
   // Discreet floating Adobe Spectrum 2 Presenter Dock (zero chrome on the customer UI itself)
   let drawerOpen = false;
@@ -116,19 +122,106 @@ export default async function decorate(block) {
 
   let activeSurfaceId = cfg.preset === 'securbank' ? 'securbank-quote' : 'frescopa-finder';
   let activeCohort = cfg.cohort;
+  let activeLayout = 'default';
+  let activePrompt = '';
   let lastMessages = [];
   let hydratedData = null;
 
-  function applyCohort(cohortId) {
+  function rebuildSurface(cohortId = activeCohort, layoutId = activeLayout, promptText = activePrompt) {
     activeCohort = cohortId;
+    activeLayout = layoutId;
+    activePrompt = promptText;
     if (!hydratedData) return;
     const catalogId = activeCatalogKind === 'spectrum' ? spectrumCatalog.catalogId : edsCatalog.catalogId;
     const prefs = getCohortPrefs(cfg.preset, activeCohort);
-    const msgs = cfg.preset === 'securbank'
+    const baseMsgs = cfg.preset === 'securbank'
       ? buildSecurBankMessages(hydratedData, prefs, catalogId)
       : buildFrescopaMessages(hydratedData, prefs, catalogId);
+    store.clear();
+    store.applyMany(baseMsgs);
+    const msgs = [...baseMsgs];
+
+    if (activeLayout !== 'default') {
+      const surface = store.get(activeSurfaceId);
+      const composed = composeIntentLayout({
+        brand: cfg.preset,
+        mode: activeLayout,
+        prompt: activePrompt,
+        cmsData: hydratedData,
+        monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
+        baseUrl: BASE,
+      });
+      if (composed?.messages?.length) {
+        store.applyMany(composed.messages);
+        msgs.push(...composed.messages);
+      }
+    }
     lastMessages = msgs;
-    store.applyMany(msgs);
+  }
+
+  function applyIntent(promptText, explicitMode = null) {
+    const mode = explicitMode || classifyIntent(cfg.preset, promptText);
+    rebuildSurface(activeCohort, mode, promptText);
+    telemetry.record(OPTEL_CHECKPOINTS.SURFACE_RENDER, {
+      surfaceId: activeSurfaceId,
+      source: `web:intent:${mode}`,
+      target: activeCatalogKind,
+    });
+    paint();
+    if (mode !== 'default') {
+      showToast(cfg.preset === 'securbank'
+        ? 'View updated using governed SecurBank rates.'
+        : 'View tailored using live Fréscopa catalog items.');
+    }
+  }
+
+  function renderIntentBar() {
+    const isBank = cfg.preset === 'securbank';
+    const prompts = INTENT_PROMPTS[cfg.preset] || [];
+    intentBar.dataset.brand = activeCatalogKind === 'spectrum' ? 'spectrum' : cfg.preset;
+    intentBar.replaceChildren(
+      h(
+        'form',
+        {
+          className: 'a2ui-intent-form',
+          onSubmit: (e) => {
+            e.preventDefault();
+            if (activePrompt.trim()) applyIntent(activePrompt.trim());
+          },
+        },
+        h('input', {
+          type: 'text',
+          className: 'a2ui-intent-input',
+          value: activePrompt,
+          'aria-label': isBank ? 'Ask SecurBank a mortgage question' : 'Tell Fréscopa what you are looking for',
+          placeholder: isBank
+            ? 'Ask a mortgage question — e.g. "compare 15-yr vs 30-yr and book a call"'
+            : 'Looking for something specific? Try "giftable pour-over under $200 with a note"',
+          onInput: (e) => { activePrompt = e.target.value; },
+        }),
+        h('button', { type: 'submit', className: 'a2ui-intent-submit' }, isBank ? 'Update view' : 'Tailor view'),
+      ),
+      h(
+        'div',
+        { className: 'a2ui-intent-chips' },
+        prompts.map((p) => h('button', {
+          type: 'button',
+          className: `a2ui-intent-chip ${activeLayout === p.id ? 'is-active' : ''}`,
+          onClick: () => applyIntent(p.prompt, p.id),
+        }, p.label)),
+        activeLayout !== 'default'
+          ? h('button', {
+            type: 'button',
+            className: 'a2ui-intent-reset',
+            onClick: () => applyIntent('', 'default'),
+          }, isBank ? 'Back to payment calculator' : 'Back to bundle finder')
+          : null,
+      ),
+    );
+  }
+
+  function applyCohort(cohortId) {
+    rebuildSurface(cohortId, activeLayout, activePrompt);
     telemetry.record(OPTEL_CHECKPOINTS.USER_ACTION, {
       surfaceId: activeSurfaceId,
       source: 'cohort:switch',
@@ -147,6 +240,24 @@ export default async function decorate(block) {
     const lastEvent = recent[0];
     const studioHref = new URL(`tools/a2ui-studio/studio.html?demo=1&preset=${cfg.preset}`, BASE).href;
 
+    const firstItem = hydratedData?.items?.[0] || {};
+    const isBank = cfg.preset === 'securbank';
+    let cfInputVal = String(isBank ? (firstItem.apr ?? 6.125) : (firstItem.price ?? 17));
+    const applyCfDelta = () => {
+      const num = Number(cfInputVal);
+      if (!Number.isFinite(num) || num <= 0 || !hydratedData?.items?.[0]) return;
+      if (isBank) hydratedData.items[0].apr = num;
+      else hydratedData.items[0].price = num;
+      rebuildSurface(activeCohort, activeLayout, activePrompt);
+      telemetry.record(OPTEL_CHECKPOINTS.CMS_HYDRATE, {
+        surfaceId: activeSurfaceId,
+        source: 'web:cf-live-push',
+        target: String(num),
+      });
+      paint();
+      showToast(isBank ? `Governed APR updated to ${num}% across this surface.` : `Governed catalog price updated to $${num}.`);
+    };
+
     drawerPanel.replaceChildren(...[
       h(
         'header',
@@ -154,8 +265,8 @@ export default async function decorate(block) {
         h(
           'div',
           {},
-          h('strong', {}, 'A2UI v1.0 · Presenter Inspector'),
-          h('span', { className: 'a2ui-s2-sub' }, `${surface.surfaceId} · ${activeCatalogKind}`),
+          h('strong', {}, 'A2UI Presenter Inspector'),
+          h('span', { className: 'a2ui-s2-sub' }, `${surface.surfaceId} (${activeCatalogKind})`),
         ),
         h('button', {
           type: 'button',
@@ -178,8 +289,22 @@ export default async function decorate(block) {
             activeCatalogKind = activeCatalogKind === 'eds-blocks' ? 'spectrum' : 'eds-blocks';
             paint();
           },
-        }, activeCatalogKind === 'eds-blocks' ? 'Switch Renderer → Spectrum 2' : 'Switch Renderer → Brand EDS'),
-        h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'A2UI Studio'),
+        }, activeCatalogKind === 'eds-blocks' ? 'Render as Spectrum 2' : 'Render as Brand EDS'),
+        h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open A2UI Studio'),
+      ),
+      h('h4', { className: 'a2ui-s2-sec-title' }, 'Governed Content Fragment push'),
+      h(
+        'div',
+        { className: 'a2ui-s2-drawer-actions', style: 'align-items:center;' },
+        h('span', { className: 'a2ui-s2-sub' }, isBank ? '30-Yr APR (%)' : `${firstItem.title || 'Espresso'} ($)`),
+        h('input', {
+          type: 'number',
+          step: isBank ? '0.125' : '1',
+          value: cfInputVal,
+          style: 'width:82px;height:30px;padding:0 8px;border:1px solid #d5d5d5;border-radius:6px;font:600 12.5px inherit;',
+          onInput: (e) => { cfInputVal = e.target.value; },
+        }),
+        h('button', { type: 'button', className: 'a2ui-s2-btn-accent', onClick: applyCfDelta }, 'Update CF'),
       ),
       h('h4', { className: 'a2ui-s2-sec-title' }, 'Visitor Cohort (Optel Holdout Ready)'),
       h(
@@ -233,6 +358,57 @@ export default async function decorate(block) {
   }
 
   async function onAction(envelope, surface) {
+    const name = envelope.userAction.name;
+    if (name === 'switch_layout' && envelope.userAction?.context?.layout) {
+      applyIntent(activePrompt, envelope.userAction.context.layout);
+      return;
+    }
+    if (name === 'request_callback') {
+      const leadName = surface.model.get('/lead/name') || 'there';
+      const win = surface.model.get('/lead/window') || 'tomorrow-am';
+      const apr = `${Number(hydratedData?.items?.[0]?.apr || 6.125).toFixed(3)}% APR`;
+      telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+        surfaceId: activeSurfaceId,
+        source: 'web:advisor-callback',
+        target: apr,
+      });
+      showToast(`Callback scheduled for ${leadName} (${win}) at ${apr}.`);
+      paintInspector(surface);
+      return;
+    }
+    if (name === 'add_gift_set') {
+      const skus = envelope.userAction?.context?.skus || [];
+      const picks = (hydratedData?.items || []).filter((p) => skus.includes(p.sku));
+      const cartItems = picks.map((p) => ({ sku: p.sku, title: p.title, price: Number(p.price) || 0, quantity: 1 }));
+      if (cartItems.length) {
+        const res = await addToCommerceCart(cartItems);
+        const note = surface.model.get('/gift/note');
+        telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+          surfaceId: activeSurfaceId,
+          source: 'web:gift-set',
+          target: String(res.count),
+        });
+        showToast(`Added ${res.count}-item gift set to your Fréscopa bag${note ? ` with note "${note}"` : ''}.`);
+        paintInspector(surface);
+      }
+      return;
+    }
+    if (name === 'quick_reorder') {
+      const sku = envelope.userAction?.context?.sku;
+      const item = (hydratedData?.items || []).find((p) => p.sku === sku) || hydratedData?.items?.[0];
+      if (item) {
+        await addToCommerceCart([{ sku: item.sku, title: item.title, price: Number(item.price) || 0, quantity: 1 }]);
+        telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+          surfaceId: activeSurfaceId,
+          source: 'web:quick-reorder',
+          target: item.sku,
+        });
+        showToast(`Added ${item.title} ($${item.price}) to your Fréscopa bag.`);
+        paintInspector(surface);
+      }
+      return;
+    }
+
     const delta = handlePresetAction(cfg.preset, envelope, surface);
     if (delta) {
       lastMessages.push(delta);
@@ -240,7 +416,6 @@ export default async function decorate(block) {
       paint();
       return;
     }
-    const name = envelope.userAction.name;
     if (name === 'checkout_bundle') {
       const selected = (surface.model.get('/recommendations') || []).filter((r) => r.selected);
       const bagMultiplier = surface.model.get('/prefs/bagMultiplier') || 1;
@@ -262,6 +437,7 @@ export default async function decorate(block) {
   function paint() {
     const surface = store.get(activeSurfaceId);
     if (!surface) return;
+    renderIntentBar();
     const catalog = activeCatalogKind === 'spectrum' ? spectrumCatalog : edsCatalog;
     const theme = activeCatalogKind === 'spectrum' ? 'a2ui-spectrum' : 'a2ui-eds';
     renderSurface({

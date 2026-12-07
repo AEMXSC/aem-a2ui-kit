@@ -3,8 +3,153 @@
 .a2ui-surface-block {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   position: relative;
+}
+
+/* Brand-native Customer Intent Bar (shows Web A2UI live surface composition) */
+.a2ui-intent-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.a2ui-intent-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.a2ui-intent-input {
+  flex: 1 1 280px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #d5d5d5;
+  background: #ffffff;
+  color: #1c1c1c;
+  font: 500 14.5px/1 inherit;
+}
+
+.a2ui-intent-input:focus {
+  outline: 2px solid #026169;
+  outline-offset: 1px;
+}
+
+.a2ui-intent-submit {
+  appearance: none;
+  margin: 0;
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #026169;
+  color: #ffffff;
+  font: 600 14px/1 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.a2ui-intent-submit:hover { background: #024f55; }
+
+.a2ui-intent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.a2ui-intent-chip {
+  appearance: none;
+  margin: 0;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d8d8de;
+  background: #ffffff;
+  color: #3a3a3a;
+  font: 500 13px/1 inherit;
+  cursor: pointer;
+}
+
+.a2ui-intent-chip:hover {
+  background: #f3f2f6;
+  color: #131313;
+}
+
+.a2ui-intent-chip.is-active {
+  background: #026169;
+  border-color: #026169;
+  color: #ffffff;
+}
+
+.a2ui-intent-reset {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  font: 600 13px/1 inherit;
+  color: #026169;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Fréscopa brand adaptation */
+.a2ui-intent-bar[data-brand='frescopa'] {
+  font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif);
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-input {
+  background: var(--paper, oklch(97% 0.010 82deg));
+  border-color: var(--line, oklch(85.5% 0.018 68deg));
+  color: var(--ink, oklch(26.2% 0.021 52deg));
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-input:focus {
+  outline-color: var(--terracotta, oklch(60.5% 0.116 44deg));
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-submit {
+  background: var(--charcoal, oklch(18.8% 0.017 48deg));
+  color: var(--cream, oklch(94.5% 0.016 80deg));
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-submit:hover {
+  background: var(--terracotta, oklch(60.5% 0.116 44deg));
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-chip {
+  background: var(--paper, oklch(97% 0.010 82deg));
+  border-color: var(--line, oklch(85.5% 0.018 68deg));
+  color: var(--ink-soft, oklch(43% 0.022 52deg));
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-chip.is-active {
+  background: var(--terracotta, oklch(60.5% 0.116 44deg));
+  border-color: var(--terracotta, oklch(60.5% 0.116 44deg));
+  color: var(--cream, oklch(94.5% 0.016 80deg));
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-intent-reset {
+  color: var(--burgundy, oklch(34% 0.093 25deg));
+}
+
+/* Spectrum 2 adaptation */
+.a2ui-intent-bar[data-brand='spectrum'] .a2ui-intent-submit,
+.a2ui-intent-bar[data-brand='spectrum'] .a2ui-intent-chip.is-active {
+  background: #3b63fb;
+  border-color: #3b63fb;
+  color: #ffffff;
+}
+
+.a2ui-intent-bar[data-brand='spectrum'] .a2ui-intent-input:focus {
+  outline-color: #3b63fb;
+}
+
+.a2ui-intent-bar[data-brand='spectrum'] .a2ui-intent-reset {
+  color: #3b63fb;
 }
 
 .a2ui-block-toast {
