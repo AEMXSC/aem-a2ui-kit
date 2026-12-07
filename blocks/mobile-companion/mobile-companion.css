@@ -147,7 +147,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+
+.mob-scroll::-webkit-scrollbar { display: none; }
 
 /* Brand Hero Banner inside phone */
 .mob-hero {
