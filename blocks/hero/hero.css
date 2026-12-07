@@ -1,0 +1,99 @@
+main .section:has(.hero) {
+  padding: 0;
+}
+
+main .section:has(.hero) > div {
+  max-width: none;
+  padding: 0;
+}
+
+.hero.block {
+  position: relative;
+  min-height: 460px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background-color: #27221e;
+  color: #ffffff;
+}
+
+.hero.block .hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero.block .hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hero.block .hero-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(92deg, oklch(18% 0.02 45deg / 82%) 0%, oklch(18% 0.02 45deg / 50%) 36%, transparent 66%),
+    linear-gradient(0deg, oklch(16% 0.02 45deg / 60%) 0%, transparent 42%);
+}
+
+body[data-brand='securbank'] .hero.block {
+  min-height: 460px;
+  background-color: #023b40;
+}
+
+body[data-brand='securbank'] .hero.block .hero-media::after {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.36) 50%, rgba(0, 0, 0, 0.05) 100%);
+}
+
+.hero.block .hero-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 64px 24px;
+}
+
+body[data-brand='securbank'] .hero.block .hero-inner {
+  max-width: 1280px;
+  padding: 64px 24px 120px;
+}
+
+.hero.block .hero-copy {
+  max-width: 600px;
+}
+
+.hero.block .hero-copy h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(2.4rem, 4vw, 3.8rem);
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+body[data-brand='frescopa'] .hero.block .hero-copy h1 {
+  color: var(--cream, #f3ece0);
+}
+
+.hero.block .hero-copy p {
+  margin: 16px 0 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+
+.hero.block .hero-copy p:first-child:not(:last-child) {
+  margin: 0 0 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--amber, #8fd6db);
+}
+
+body[data-brand='securbank'] .hero.block .hero-copy p:first-child:not(:last-child) {
+  color: #8fd6db;
+}

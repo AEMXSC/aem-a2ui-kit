@@ -1,0 +1,115 @@
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+/* Spectrum 2 Header */
+.header-spectrum {
+  background: #ffffff;
+  border-bottom: 1px solid #e1e1e1;
+}
+
+.header-spectrum .s2-shell-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header-spectrum .s2-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #131313;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.header-spectrum .s2-adobe-mark { width: 22px; height: 20px; flex: none; display: block; }
+.header-spectrum .s2-brand-divider { width: 1px; height: 18px; background: #d5d5d5; }
+.header-spectrum .s2-brand-sub { font-weight: 400; color: #505050; font-size: 14px; }
+.header-spectrum .s2-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.header-spectrum .s2-nav a {
+  text-decoration: none;
+  color: #292929;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.header-spectrum .s2-nav a:hover { background: #f3f3f3; color: #131313; }
+
+/* Fréscopa Header */
+.header-frescopa {
+  background-color: var(--charcoal, #27221e);
+  border-bottom: 1px solid var(--line-dark, #4f463f);
+}
+
+.header-frescopa .fr-nav {
+  max-width: var(--content, 1120px);
+  height: 72px;
+  margin: 0 auto;
+  padding: 0 var(--gutter, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header-frescopa .fr-logo img { height: 30px; width: auto; display: block; }
+.header-frescopa .fr-nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9375rem; font-weight: 500; flex-wrap: wrap; }
+.header-frescopa .fr-nav-links a { color: var(--cream, #f3ece0); text-decoration: none; }
+.header-frescopa .fr-nav-links a:hover { color: var(--amber, #e2a853); }
+.header-frescopa .fr-bag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--charcoal-2, #37302a);
+  border: 1px solid var(--line-dark, #4f463f);
+  color: var(--cream, #f3ece0);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* SecurBank Header */
+.header-securbank {
+  background: #ffffff;
+  border-bottom: 1px solid #cccccc;
+}
+
+.header-securbank .sb-nav {
+  max-width: 1280px;
+  height: 72px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.header-securbank .sb-brand img { height: 40px; width: auto; display: block; }
+.header-securbank .sb-nav-links { display: flex; align-items: center; gap: 26px; font-size: 16px; font-weight: 600; flex-wrap: wrap; }
+.header-securbank .sb-nav-links a { color: #2c2c2c; text-decoration: none; }
+.header-securbank .sb-nav-links a:hover,
+.header-securbank .sb-nav-links a[aria-current] { color: #026169; }
+.header-securbank .sb-login {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 22px;
+  border-radius: 30px;
+  background: #026169;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.header-securbank .sb-login:hover { background: #3e6470; }
