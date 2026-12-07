@@ -1,7 +1,7 @@
 {
   "source": "cf:/content/dam/securbank/rates",
   "publishedAt": "2026-12-01T14:00:00Z",
-  "approvalId": "LEGAL-2026-Q4-884",
+  "approvalId": "SB-RATE-2026-Q4",
   "items": [
     {
       "id": "sb-fixed-30",
@@ -16,7 +16,7 @@
         "originationFee": 995,
         "minDownPercent": 5,
         "badge": "Most Popular",
-        "highlight": "Predictable monthly principal & interest for life of loan."
+        "highlight": "Predictable monthly principal & interest for the life of the loan."
       }
     },
     {
@@ -32,7 +32,7 @@
         "originationFee": 795,
         "minDownPercent": 10,
         "badge": "Lowest Interest",
-        "highlight": "Cut lifetime interest nearly in half with accelerated amortization."
+        "highlight": "Build equity faster with accelerated amortization and reduced total interest."
       }
     },
     {
@@ -48,7 +48,7 @@
         "originationFee": 895,
         "minDownPercent": 10,
         "badge": "Lower Initial Payment",
-        "highlight": "Fixed for the first 7 years; ideal if you plan to move or refinance."
+        "highlight": "Fixed for the first 7 years; suited to buyers planning a move or refinance."
       }
     },
     {
@@ -64,12 +64,12 @@
         "originationFee": 495,
         "minDownPercent": 15,
         "badge": "Reduced Fees",
-        "highlight": "Lower closing costs with 15-day appraisal waiver eligibility."
+        "highlight": "Lower closing costs with streamlined online underwriting."
       }
     }
   ],
   "disclosures": {
-    "apr": "Rates shown are governed AEM Content Fragment values (Approval LEGAL-2026-Q4-884) as of Dec 1, 2026. Estimates exclude taxes, insurance, and HOA dues. Member FDIC. Equal Housing Lender.",
-    "lock": "45-day rate lock subject to credit underwriting and property appraisal."
+    "apr": "Rates shown are governed AEM Content Fragment values (SB-RATE-2026-Q4). Estimates illustrate principal and interest only and exclude taxes and insurance. SecurBank is a fictitious demonstration bank created by Adobe; no real financial products are offered.",
+    "lock": "45-day rate lock illustration for demonstration purposes only."
   }
 }

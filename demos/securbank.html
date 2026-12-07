@@ -3,74 +3,239 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SecurBank · Hybrid AEM EDS + Regulated A2UI Rate Advisor</title>
+  <title>SecurBank · Mortgage &amp; Rate Advisor (AEM EDS + A2UI)</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@88,800;88,900&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
   <link rel="stylesheet" href="../catalogs/eds-blocks/eds-blocks.css" />
   <link rel="stylesheet" href="../catalogs/spectrum/spectrum.css" />
   <link rel="stylesheet" href="../blocks/a2ui-surface/a2ui-surface.css" />
   <style>
+    /* Official SecurBank 2026 "The Steady Current" tokens from markszulc/securbank26 */
+    :root {
+      --bg: #ffffff;
+      --fg: #2c2c2c;
+      --muted: #5b5e66;
+      --ink: #ffffff;
+      --primary: #026169;
+      --primary-hover: #3e6470;
+      --pop: #8fd6db;
+      --mint: #e1eff0;
+      --tile: #f3f2f6;
+      --line: #e2e1e8;
+      --band: #023b40;
+      --band-fg: #e1eff0;
+      --display: 'Archivo', 'Arial Black', system-ui, sans-serif;
+      --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
     body {
       margin: 0;
-      background: #f4f7fb;
-      color: #0f2138;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--body);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    .site-nav {
-      background: #0b1c33;
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    /* Official SecurBank Sticky Header (markszulc/securbank26/site/assets/css/site.css) */
+    .hdr {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding-block: 14px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+      color: var(--fg);
+      flex: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      margin-right: auto;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--fg);
+      font-weight: 600;
+      padding: 0.5em 0.95em;
+      border-radius: 999px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.95rem;
+    }
+
+    .nav-links a:hover { background: var(--tile); }
+    .nav-links a[aria-current] { background: var(--mint); color: var(--fg); }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .nav-cta:hover { background: var(--primary-hover); }
+
+    /* Official SecurBank Deep-Teal Hero Band */
+    .sb-hero {
+      background: var(--band);
+      color: var(--band-fg);
+      padding: 60px 0 72px;
+    }
+
+    .sb-eyebrow {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.8rem;
+      color: var(--pop);
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    .sb-hero h1 {
+      font-family: var(--display);
+      font-weight: 900;
+      font-stretch: 88%;
+      text-transform: uppercase;
+      font-size: clamp(2.2rem, 4.6vw, 3.8rem);
+      line-height: 0.92;
+      letter-spacing: -0.01em;
       color: #ffffff;
-      padding: 14px 24px;
+      margin: 0;
+      max-width: 16ch;
+    }
+
+    .sb-hero p {
+      margin: 18px 0 0;
+      font-size: 1.08rem;
+      color: var(--band-fg);
+      max-width: 56ch;
+    }
+
+    .sb-stage {
+      padding: 40px 0 56px;
+    }
+
+    /* Flat Lavender-Grey Tiles (SecurBank Flat-Tile Default Rule) */
+    .sb-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      padding: 0 0 64px;
+    }
+
+    .sb-tile {
+      background: var(--tile);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .sb-tile h3 {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .sb-tile p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    .sb-tile code {
+      background: var(--mint);
+      color: var(--fg);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+
+    .sb-footer {
+      background: var(--band);
+      color: var(--band-fg);
+      padding: 32px 0;
+      font-size: 0.86rem;
+    }
+
+    .sb-footer-inner {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
     }
-    .site-brand { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.04em; }
-    .site-brand span { color: #34d399; }
-    .site-links { display: flex; gap: 16px; font-size: 0.85rem; align-items: center; }
-    .site-links a { color: #bfdbfe; text-decoration: none; font-weight: 600; }
-    .site-links a:hover { text-decoration: underline; }
-    .page-shell { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 28px; }
-    .static-banner {
-      background: linear-gradient(125deg, #0b1c33 0%, #123c73 100%);
-      color: #ffffff;
-      border-radius: 16px;
-      padding: 34px 30px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .static-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: #6ee7b7; font-weight: 700; }
-    .static-banner h1 { margin: 0; font-size: 2.05rem; line-height: 1.15; letter-spacing: -0.02em; }
-    .static-banner p { margin: 0; max-width: 660px; color: #dbeafe; line-height: 1.5; }
-    .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .trust-card { background: #ffffff; border: 1px solid #cfdbe8; border-radius: 12px; padding: 18px; }
-    .trust-card h3 { margin: 0 0 6px; font-size: 1rem; }
-    .trust-card p { margin: 0; font-size: 0.86rem; color: #4b5e76; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <nav class="site-nav">
-    <span class="site-brand">SECUR<span>BANK</span></span>
-    <div class="site-links">
-      <a href="../index.html">Kit Hub</a>
-      <a href="./frescopa.html">Fréscopa Commerce Demo</a>
-      <a href="../tools/a2ui-studio/studio.html?demo=1&preset=securbank">Open in EW A2UI Studio</a>
+  <header class="hdr">
+    <div class="wrap nav">
+      <a class="logo" href="./securbank.html" aria-label="SecurBank home">
+        <svg width="103" height="36" viewBox="0 0 191.5 67.1" aria-hidden="true">
+          <g fill="currentColor"><path d="M110.6,23.2c0-0.3,0.1-0.4,0.3-0.4c0.8,0,3.8-0.1,8.1-0.1c8.1,0,9.6,3.7,9.6,6.3c0,2.4-1.2,3.9-2.2,4.6c1,0.5,3.2,2.1,3.2,5.4c0,4.6-4,7.3-10.7,7.3c-2.7,0-6.9-0.1-8.1-0.1c-0.2,0-0.3-0.1-0.3-0.4L110.6,23.2L110.6,23.2z M116.8,31.5h2.7c1,0,2,0.1,2.4,0.1c0.4-0.5,0.6-1.1,0.6-1.8c0-0.9-0.3-2.3-3.2-2.3c-0.9,0-1.9,0-2.5,0.1V31.5z M116.8,41.1c0.6,0,1.7,0.1,2.7,0.1c2.4,0,3.7-0.8,3.7-2.3s-1.1-2.3-3.8-2.3h-2.6C116.8,36.6,116.8,41.1,116.8,41.1z"/><path d="M148.2,41.4c0,1.1,0,2,0.1,3c0,0,0,0.1-0.1,0.1c-2.8,1.2-5.8,1.9-8.7,1.9c-4.2,0-7.7-1.7-7.7-6.1c0-3.8,3.3-5.9,8.4-5.9c0.8,0,1.6,0,2,0v-0.2c0-0.5-0.5-1.7-3.2-1.7c-1.7,0-3.5,0.5-5,1.1c-0.2,0.1-0.4,0-0.4-0.2v-4.1c0-0.2,0-0.4,0.3-0.5c1.8-0.8,4.3-1.2,6.3-1.2c5.4,0,7.9,3.1,7.9,7.4L148.2,41.4L148.2,41.4z M142.1,38.5c-0.3,0-0.6-0.1-1.6-0.1c-1.7,0-2.7,0.7-2.7,1.8c0,1.2,0.9,1.9,2.6,1.9c0.6,0,1.3-0.1,1.7-0.3V38.5z"/><path d="M151.8,32.3c0-1.2-0.1-3-0.1-3.9c0-0.2,0-0.4,0.3-0.4h4.8c0.4,0,0.5,0.1,0.6,0.3c0.1,0.3,0.2,0.6,0.3,1c1.5-1.1,3.2-1.6,5-1.6c2.9,0,6.3,1.7,6.3,7.4v10.6c0,0.3-0.1,0.4-0.4,0.4h-5.5c-0.3,0-0.4-0.1-0.4-0.4V35.2c0-1.6-0.8-2.5-2.2-2.5c-0.8,0-1.5,0.3-2.2,0.8v12.2c0,0.3-0.1,0.4-0.4,0.4h-5.5c-0.3,0-0.4-0.1-0.4-0.4V32.3H151.8z"/><path d="M190.1,28c0.3,0,0.4,0.2,0.2,0.5c-1.1,1.6-5,6-6.2,7.6c-0.1,0.1-0.1,0.2,0,0.3c1.9,2.5,4.9,6.6,6.9,9.3c0.1,0.2,0,0.4-0.3,0.4h-7c-0.3,0-0.4-0.1-0.5-0.3l-4.5-6.9v6.8c0,0.3-0.1,0.4-0.4,0.4h-5.5c-0.3,0-0.4-0.1-0.4-0.4V21.2c0-0.2,0-0.3,0.3-0.3h5.6c0.3,0,0.4,0.1,0.4,0.3v14.4l5.2-7.2c0.1-0.3,0.2-0.3,0.5-0.3L190.1,28L190.1,28z"/></g>
+          <path fill="#0296A6" d="M10.2,0.3h87.7c5.6,0,10.2,4.1,10.2,9.3l0,0v48.3c0,5.1-4.6,9.3-10.2,9.3H10.2C4.6,67.2,0,62.9,0,57.8V9.5C0,4.4,4.6,0.3,10.2,0.3L10.2,0.3z"/>
+          <path fill="#FFFFFF" d="M20.8,46.2c5.8,0,10.1-2.5,10.1-7.4c0-3.1-1.1-5.4-6.3-7.3L23,31c-2.8-1-3.1-1.6-3.1-2.3c0-0.8,0.7-1.6,3-1.6c2.1-0.1,4.2,0.4,6.1,1.3c0.3,0.1,0.4-0.1,0.4-0.2v-5c0-0.3-0.1-0.4-0.3-0.5c-1.9-0.7-3.9-1-5.9-0.9c-6.7,0-9.5,3.7-9.5,7.4c0,3.3,1.8,5.5,5.9,7.1l1.7,0.7c2.5,1,3.1,1.4,3.1,2.3c0,0.9-0.8,1.5-3.1,1.5c-2.5,0-5-0.7-7.2-1.9c-0.2-0.1-0.4,0-0.4,0.2v5.2c0,0.3,0.1,0.5,0.3,0.7C16.2,45.9,18.5,46.3,20.8,46.2z M46.3,38.4c1.3,0,2.5,0,3.8-0.1c0.2,0,0.3-0.1,0.3-0.3c0.1-0.8,0.2-1.7,0.2-2.5c0-3.9-2.3-8.2-8.3-8.2c-6.2,0-9.2,4.7-9.2,9.7c0,4.5,2.6,9.2,9.8,9.2c2,0.1,4.1-0.3,5.9-1c0.2-0.1,0.3-0.2,0.3-0.5v-4c0-0.3-0.1-0.3-0.2-0.2c-1.5,0.5-3,0.8-4.6,0.8c-3.2,0-4.5-1.3-4.7-2.7h6.7V38.4z M39.6,34.3c0-1.4,1.1-2.6,2.5-2.6h0.1c1.3,0,2.4,1,2.4,2.2c0,0.1,0,0.2,0,0.3c-0.5,0.1-1,0.1-1.5,0.1H39.6z M67.1,40.9c0-0.1-0.1-0.3-0.3-0.2C66,40.9,65.2,41,64.3,41c-2.6,0-4.9-1.3-4.9-4.4c0-2.7,1.7-4.4,4.7-4.4c0.9,0,1.8,0.1,2.6,0.3c0.2,0.1,0.3,0,0.3-0.3l0.1-4.3c0-0.3,0-0.3-0.2-0.4c-1.1-0.3-2.2-0.4-3.3-0.4c-6.5,0-10.8,4-10.8,9.6c0,5.5,3.9,9.4,10,9.4c1.4,0.1,2.7-0.1,4-0.5c0.2-0.1,0.2-0.2,0.2-0.4L67.1,40.9z M87.2,27.9c0-0.3-0.1-0.3-0.3-0.3h-5.7c-0.3,0-0.4,0.1-0.4,0.3v12.3c-0.6,0.5-1.3,0.8-2.1,0.8c-1.7,0-2.2-1.1-2.2-2.8V27.9c0-0.3-0.1-0.3-0.3-0.3h-5.7c-0.3,0-0.4,0.1-0.4,0.3v11.2c0,5.3,2.9,7.1,6.5,7.1c1.7,0.1,3.4-0.4,4.8-1.5c0.1,0.3,0.1,0.6,0.3,0.8c0.1,0.2,0.2,0.3,0.5,0.3H87c0.3,0,0.4-0.1,0.4-0.3c-0.1-1.3-0.2-2.6-0.2-3.8L87.2,27.9z M91.3,27.5c-0.2,0-0.3,0.1-0.3,0.3c0.1,1.5,0.2,3.6,0.2,5.2v12.4c0,0.3,0.1,0.4,0.4,0.4h5.6c0.3,0,0.4-0.1,0.4-0.4V35.3c1.1-1.2,3.5-1.8,5.6-1.7c0.3,0,0.4-0.1,0.4-0.4v-5.7c0-0.3-0.1-0.3-0.3-0.3c-2.3,0.1-4.5,1.2-5.9,3.1c-0.1-0.8-0.2-1.6-0.5-2.3c-0.1-0.3-0.2-0.4-0.5-0.4L91.3,27.5z"/>
+        </svg>
+      </a>
+      <nav class="nav-links" aria-label="SecurBank navigation">
+        <a href="./securbank.html" aria-current="page">Mortgages</a>
+        <a href="../index.html">Kit Hub</a>
+        <a href="./frescopa.html">Fréscopa</a>
+      </nav>
+      <a class="nav-cta" href="../tools/a2ui-studio/studio.html?demo=1&preset=securbank">Open in EW Studio</a>
     </div>
-  </nav>
+  </header>
 
-  <main class="page-shell">
-    <!-- Static CDN-cached EDS Hero Section -->
-    <section class="static-banner">
-      <span class="static-tag">Regulated FSI · Hybrid AEM EDS + Governed Content Fragments</span>
-      <h1>Transparent home financing, calculated from approved rates.</h1>
+  <section class="sb-hero">
+    <div class="wrap">
+      <span class="sb-eyebrow">SecurBank · Hybrid AEM EDS + Governed Content Fragments</span>
+      <h1>Sail into home financing with clear numbers.</h1>
       <p>
-        Agents assemble the interactive comparison UI via <strong>A2UI v1.0</strong>, while every APR, origination fee,
-        and FDIC disclosure is strictly bound to approved <strong>AEM Content Fragments</strong>.
+        Agents assemble the interactive rate comparison via A2UI v1.0, while every APR, origination fee,
+        and disclosure binds directly to approved AEM Content Fragments.
       </p>
-    </section>
+    </div>
+  </section>
 
-    <!-- Inline A2UI Surface Block -->
-    <section aria-label="Interactive Mortgage Advisor">
+  <main>
+    <section class="wrap sb-stage" aria-label="Interactive Mortgage Advisor">
       <div class="a2ui-surface">
         <div><div>Preset</div><div>securbank</div></div>
         <div><div>Catalog</div><div>eds-blocks</div></div>
@@ -79,26 +244,32 @@
       </div>
     </section>
 
-    <section class="trust-grid">
-      <article class="trust-card">
-        <h3>Zero Hallucinated APRs</h3>
-        <p>Rates and approval IDs come from <code>cf:/content/dam/securbank/rates</code>. Update the fragment once and every live A2UI surface updates.</p>
+    <section class="wrap sb-tiles">
+      <article class="sb-tile">
+        <h3>Governed Content Fragment Rates</h3>
+        <p>Every APR and fee is hydrated from <code>cf:/content/dam/securbank/rates</code>. Update the Content Fragment once and every live A2UI surface recalculates automatically.</p>
       </article>
-      <article class="trust-card">
+      <article class="sb-tile">
         <h3>Catalog Compliance Guardrails</h3>
-        <p>Unapproved widgets and unsafe URLs are blocked at the renderer boundary and logged to AEM Operational Telemetry.</p>
+        <p>Only whitelisted brand components render. Hallucinated widgets and unsafe URLs are blocked before DOM creation and logged to AEM Optel.</p>
       </article>
-      <article class="trust-card">
-        <h3>Optel-Measured Conversion Lift</h3>
-        <p>Compare A2UI rate-lock conversion against static mortgage forms with <code>sampleRUM</code> checkpoints.</p>
+      <article class="sb-tile">
+        <h3>Measured in AEM Optel</h3>
+        <p>Track surface impressions, scenario adjustments, and rate-lock conversions via cookieless <code>sampleRUM</code> checkpoints.</p>
       </article>
     </section>
   </main>
 
+  <footer class="sb-footer">
+    <div class="wrap sb-footer-inner">
+      <span>SecurBank is a fictitious bank created by Adobe for Edge Delivery Services and A2UI demonstrations.</span>
+      <span>Design tokens: SecurBank 2026 ("The Steady Current")</span>
+    </div>
+  </footer>
+
   <script type="module">
     import decorate from '../blocks/a2ui-surface/a2ui-surface.js';
-    const block = document.querySelector('.a2ui-surface');
-    decorate(block);
+    decorate(document.querySelector('.a2ui-surface'));
   </script>
 </body>
 </html>

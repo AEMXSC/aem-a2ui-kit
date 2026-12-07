@@ -3,74 +3,259 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fréscopa · Hybrid AEM EDS + A2UI Guided Coffee Finder</title>
+  <title>Fréscopa Atelier · Guided Coffee Finder (AEM EDS + A2UI)</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../styles/frescopa-fonts.css" />
   <link rel="stylesheet" href="../catalogs/eds-blocks/eds-blocks.css" />
   <link rel="stylesheet" href="../catalogs/spectrum/spectrum.css" />
   <link rel="stylesheet" href="../blocks/a2ui-surface/a2ui-surface.css" />
   <style>
+    /* Official Fréscopa Atelier tokens & layout from AEMXSC/frescopa26/styles/brand.css */
+    :root {
+      --burgundy: oklch(34% 0.093 25deg);
+      --burgundy-deep: oklch(27.5% 0.082 26deg);
+      --terracotta: oklch(60.5% 0.116 44deg);
+      --terracotta-deep: oklch(51.5% 0.108 40deg);
+      --amber: oklch(79% 0.128 74deg);
+      --paper: oklch(97% 0.010 82deg);
+      --paper-2: oklch(94.8% 0.015 78deg);
+      --line: oklch(85.5% 0.018 68deg);
+      --ink: oklch(26.2% 0.021 52deg);
+      --ink-soft: oklch(43% 0.022 52deg);
+      --charcoal: oklch(22.2% 0.016 52deg);
+      --cream: oklch(94.5% 0.016 80deg);
+      --cream-soft: oklch(79.5% 0.021 78deg);
+      --content: 1120px;
+      --gutter: clamp(1.25rem, 0.4rem + 3vw, 3rem);
+      --nav-height: 72px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
     body {
       margin: 0;
-      background: #faf6ef;
-      color: #241811;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Hanken Grotesk', system-ui, sans-serif;
+      font-size: 1.0625rem;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
     }
-    .site-nav {
-      background: #241811;
-      color: #fffdf9;
-      padding: 14px 24px;
+
+    /* Official Fréscopa Header (frescopa26/blocks/header/header.css) */
+    .fr-header {
+      background-color: var(--charcoal);
+      border-bottom: 1px solid oklch(40% 0.020 55deg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .fr-nav {
+      max-width: var(--content);
+      height: var(--nav-height);
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .fr-logo {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .fr-logo img {
+      height: 30px;
+      width: auto;
+      display: block;
+    }
+
+    .fr-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    .fr-nav-links a {
+      color: var(--cream);
+      text-decoration: none;
+    }
+
+    .fr-nav-links a:hover { color: var(--amber); }
+
+    .fr-nav-cta {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--terracotta);
+      color: var(--cream) !important;
+      font-weight: 600;
+    }
+
+    .fr-nav-cta:hover { background: var(--terracotta-deep); }
+
+    /* Official Fréscopa Full-Bleed Editorial Hero (frescopa26/blocks/hero/hero.css) */
+    .fr-hero {
+      position: relative;
+      min-height: 440px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background-color: var(--charcoal);
+      color: var(--cream);
+    }
+
+    .fr-hero-media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .fr-hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fr-hero-media::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(92deg, oklch(18% 0.02 45deg / 84%) 0%, oklch(18% 0.02 45deg / 52%) 42%, transparent 72%),
+        linear-gradient(0deg, oklch(16% 0.02 45deg / 60%) 0%, transparent 42%);
+    }
+
+    .fr-hero-inner {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: var(--content);
+      margin: 0 auto;
+      padding: 56px var(--gutter);
+    }
+
+    .fr-hero-copy {
+      max-width: 580px;
+    }
+
+    .fr-eyebrow {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--amber);
+      margin-bottom: 14px;
+    }
+
+    .fr-hero h1 {
+      margin: 0;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-size: clamp(2.3rem, 1.5rem + 3vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--cream);
+    }
+
+    .fr-hero p {
+      margin: 18px 0 0;
+      font-size: 1.0625rem;
+      color: var(--cream-soft);
+      line-height: 1.6;
+    }
+
+    /* Main Content Sections */
+    .fr-section {
+      max-width: var(--content);
+      margin: 0 auto;
+      padding: 56px var(--gutter);
+    }
+
+    .fr-section-alt {
+      background: var(--paper-2);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .fr-pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+    }
+
+    .fr-pillar h3 {
+      margin: 0 0 8px;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--burgundy);
+    }
+
+    .fr-pillar p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--ink-soft);
+    }
+
+    .fr-footer {
+      background: var(--charcoal);
+      color: var(--cream-soft);
+      padding: 36px var(--gutter);
+      font-size: 0.875rem;
+    }
+
+    .fr-footer-inner {
+      max-width: var(--content);
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 16px;
     }
-    .site-brand { font-family: Georgia, serif; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.04em; }
-    .site-links { display: flex; gap: 16px; font-size: 0.85rem; align-items: center; }
-    .site-links a { color: #f6dcc9; text-decoration: none; font-weight: 600; }
-    .site-links a:hover { text-decoration: underline; }
-    .page-shell { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 28px; }
-    .static-banner {
-      background: linear-gradient(125deg, #2b1a12 0%, #5c2b1a 100%);
-      color: #fffdf9;
-      border-radius: 16px;
-      padding: 34px 30px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .static-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: #f6c3a4; font-weight: 700; }
-    .static-banner h1 { margin: 0; font-family: Georgia, serif; font-size: 2.1rem; line-height: 1.15; }
-    .static-banner p { margin: 0; max-width: 620px; color: #f3e4d7; line-height: 1.5; }
-    .editorial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .editorial-card { background: #fffdf9; border: 1px solid #dfd1bd; border-radius: 12px; padding: 18px; }
-    .editorial-card h3 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 1.05rem; }
-    .editorial-card p { margin: 0; font-size: 0.88rem; color: #665345; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <nav class="site-nav">
-    <span class="site-brand">FRÉSCOPA</span>
-    <div class="site-links">
-      <a href="../index.html">Kit Hub</a>
-      <a href="./securbank.html">SecurBank FSI Demo</a>
-      <a href="../tools/a2ui-studio/studio.html?demo=1&preset=frescopa">Open in EW A2UI Studio</a>
+  <header class="fr-header">
+    <nav class="fr-nav" aria-label="Fréscopa navigation">
+      <a class="fr-logo" href="./frescopa.html" aria-label="Fréscopa home">
+        <img src="../assets/frescopa/frescopa-logo-light.svg" alt="Fréscopa" />
+      </a>
+      <div class="fr-nav-links">
+        <a href="../index.html">Kit Hub</a>
+        <a href="./securbank.html">SecurBank</a>
+        <a class="fr-nav-cta" href="../tools/a2ui-studio/studio.html?demo=1&preset=frescopa">Open in EW Studio</a>
+      </div>
+    </nav>
+  </header>
+
+  <section class="fr-hero">
+    <div class="fr-hero-media">
+      <img src="../assets/frescopa/img/hero-1.jpg" alt="Fréscopa Autumn House Blend coffee on a café table" />
     </div>
-  </nav>
+    <div class="fr-hero-inner">
+      <div class="fr-hero-copy">
+        <span class="fr-eyebrow">Fréscopa Atelier · Hybrid AEM EDS</span>
+        <h1>Small-batch coffee, dialed to how you actually brew.</h1>
+        <p>
+          Static CDN-cached storytelling above and below, paired with an inline A2UI v1.0 coffee and equipment
+          finder hydrated directly from Fréscopa's governed DA inventory.
+        </p>
+      </div>
+    </div>
+  </section>
 
-  <main class="page-shell">
-    <!-- Static CDN-cached EDS Hero Section -->
-    <section class="static-banner">
-      <span class="static-tag">Static EDS Hero · CDN Cached · Lighthouse 100</span>
-      <h1>Small-batch coffee, dialed to how you actually brew.</h1>
-      <p>
-        This page demonstrates a <strong>hybrid AEM Edge Delivery Services page</strong>: static brand storytelling
-        above and below, with a governed <strong>A2UI v1.0 generative UI island</strong> embedded inline and hydrated
-        from DA product sheets.
-      </p>
-    </section>
-
+  <main>
     <!-- Inline A2UI Surface Block (authored in DA as an "A2UI Surface" block table) -->
-    <section aria-label="Interactive Coffee Finder">
+    <section class="fr-section" aria-label="Interactive Coffee Finder">
       <div class="a2ui-surface">
         <div><div>Preset</div><div>frescopa</div></div>
         <div><div>Catalog</div><div>eds-blocks</div></div>
@@ -79,27 +264,36 @@
       </div>
     </section>
 
-    <!-- Static Editorial Footer Section -->
-    <section class="editorial-grid">
-      <article class="editorial-card">
-        <h3>Governed DA Pricing</h3>
-        <p>The agent never invents SKUs or prices — every card binds directly to <code>/cms/items</code> hydrated from DA.</p>
-      </article>
-      <article class="editorial-card">
-        <h3>Zero-Framework Delivery</h3>
-        <p>Live visitor pages run pure vanilla ES modules + EDS CSS tokens, keeping Core Web Vitals green.</p>
-      </article>
-      <article class="editorial-card">
-        <h3>Closed-Loop AEM Optel</h3>
-        <p>Every surface render, brew-profile adjustment, and bundle checkout emits cookieless <code>sampleRUM</code> checkpoints.</p>
-      </article>
-    </section>
+    <div class="fr-section-alt">
+      <section class="fr-section">
+        <div class="fr-pillars">
+          <article class="fr-pillar">
+            <h3>Governed DA Inventory</h3>
+            <p>Every SKU, tasting note, image, and price binds to <code>/cms/items</code> from DA — agents assemble the experience without inventing commercial facts.</p>
+          </article>
+          <article class="fr-pillar">
+            <h3>Zero-Framework EDS Delivery</h3>
+            <p>The live finder runs as pure vanilla ES modules styled with Fréscopa Atelier tokens, preserving Edge Delivery speed and Core Web Vitals.</p>
+          </article>
+          <article class="fr-pillar">
+            <h3>Measured in AEM Optel</h3>
+            <p>Every surface render, brew-profile adjustment, and bundle checkout emits cookieless <code>sampleRUM</code> checkpoints.</p>
+          </article>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <footer class="fr-footer">
+    <div class="fr-footer-inner">
+      <img src="../assets/frescopa/frescopa-logo-light.svg" alt="Fréscopa" style="height: 24px; width: auto;" />
+      <span>Fréscopa is a fictitious Adobe demonstration brand · AEM Edge Delivery Services + A2UI v1.0</span>
+    </div>
+  </footer>
 
   <script type="module">
     import decorate from '../blocks/a2ui-surface/a2ui-surface.js';
-    const block = document.querySelector('.a2ui-surface');
-    decorate(block);
+    decorate(document.querySelector('.a2ui-surface'));
   </script>
 </body>
 </html>

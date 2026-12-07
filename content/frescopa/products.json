@@ -7,15 +7,16 @@
   "data": [
     {
       "sku": "FR-ESP-01",
-      "title": "Autumn House Espresso",
-      "subtitle": "Velvety dark-medium roast dialed for rich crema and milk drinks.",
+      "title": "Autumn House Blend",
+      "subtitle": "Velvety medium-dark roast dialed for rich crema, espresso, and milk drinks.",
       "category": "beans",
       "brew": "espresso",
       "roast": "dark",
       "price": 22,
       "badge": "Barista Favorite",
-      "notes": "Dark cocoa, Roasted hazelnut, Molasses",
-      "disclosure": "Small-batch roasted weekly in Portland. Governed price from DA sheet."
+      "image": "assets/frescopa/img/bag.jpg",
+      "notes": "Dark cocoa, Roasted hazelnut, Crisp apple",
+      "disclosure": "Small-batch roasted weekly. Governed SKU and pricing hydrated directly from Fréscopa DA sheet."
     },
     {
       "sku": "FR-POU-02",
@@ -26,20 +27,22 @@
       "roast": "light",
       "price": 24,
       "badge": "Single Origin",
+      "image": "assets/frescopa/img/hero-1.jpg",
       "notes": "Bergamot, White peach, Jasmine",
-      "disclosure": "Direct-trade harvest lot #26-04. Governed price from DA sheet."
+      "disclosure": "Direct-trade harvest lot #26-04. Governed price from Fréscopa DA sheet."
     },
     {
       "sku": "FR-DRP-03",
       "title": "Morning Ritual Blend",
-      "subtitle": "Balanced everyday cup built for drip brewers and crowd carafes.",
+      "subtitle": "Balanced everyday cup built for drip brewers and morning carafes.",
       "category": "beans",
       "brew": "drip",
       "roast": "medium",
       "price": 19,
       "badge": "Best Seller",
+      "image": "assets/frescopa/img/edit-1.jpg",
       "notes": "Caramel, Milk chocolate, Sweet orange",
-      "disclosure": "Rainforest Alliance certified. Governed price from DA sheet."
+      "disclosure": "Rainforest Alliance certified. Governed price from Fréscopa DA sheet."
     },
     {
       "sku": "FR-CLD-04",
@@ -50,20 +53,22 @@
       "roast": "medium",
       "price": 21,
       "badge": "Zero Bitterness",
+      "image": "assets/frescopa/img/bag.jpg",
       "notes": "Toffee, Vanilla bean, Cocoa nib",
-      "disclosure": "Nitrogen-flushed freshness seal. Governed price from DA sheet."
+      "disclosure": "Nitrogen-flushed freshness seal. Governed price from Fréscopa DA sheet."
     },
     {
       "sku": "FR-EQ-05",
-      "title": "Fréscopa Precision Burr Grinder",
-      "subtitle": "40-step stainless steel conical burrs for espresso through cold brew.",
+      "title": "Fréscopa Atelier Espresso Setup",
+      "subtitle": "Precision burr grinder and café-grade dosing kit for espresso through cold brew.",
       "category": "gear",
       "brew": "all",
       "roast": "all",
       "price": 168,
       "badge": "Bundle Save 15%",
+      "image": "assets/frescopa/img/cafe.jpg",
       "notes": "40 grind steps, Anti-static chute, 2-yr warranty",
-      "disclosure": "Ships free with any bean subscription."
+      "disclosure": "Ships free with any bean subscription. Governed price from Fréscopa DA sheet."
     },
     {
       "sku": "FR-EQ-06",
@@ -74,8 +79,9 @@
       "roast": "all",
       "price": 118,
       "badge": "Pairs with Pour-Over",
+      "image": "assets/frescopa/img/edit-1.jpg",
       "notes": "PID temperature hold, 0.9L capacity, Matte terracotta",
-      "disclosure": "2-year Fréscopa care warranty included."
+      "disclosure": "2-year Fréscopa care warranty included. Governed price from Fréscopa DA sheet."
     }
   ]
 }

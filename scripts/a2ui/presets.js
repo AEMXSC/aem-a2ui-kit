@@ -7,6 +7,14 @@
  * CMS data models (/cms/...) instead of hardcoding values into components.
  */
 
+const KIT_BASE = new URL('../../', import.meta.url);
+
+function resolveAssetUrl(src) {
+  if (!src || typeof src !== 'string') return '';
+  if (/^(https?:|\/|data:)/i.test(src)) return src;
+  return new URL(src, KIT_BASE).href;
+}
+
 function computeFrescopaModel(cmsItems, prefs = {}) {
   const brew = prefs.brew || 'espresso';
   const cups = Number(prefs.cups ?? 3);
@@ -28,6 +36,7 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
     const selected = activeSet.has(item.sku);
     return {
       ...item,
+      image: resolveAssetUrl(item.image),
       selected,
       actionLabel: selected ? 'In Bundle ✓' : 'Add to Bundle',
       action: { name: 'toggle_sku', context: { sku: item.sku } },
@@ -155,6 +164,7 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
             subtitle: { '@path': 'subtitle' },
             price: { '@path': 'price' },
             badge: { '@path': 'badge' },
+            image: { '@path': 'image' },
             notes: { '@path': 'notes' },
             selected: { '@path': 'selected' },
             actionLabel: { '@path': 'actionLabel' },
