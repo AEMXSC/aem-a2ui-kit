@@ -16,6 +16,13 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 | **Experience Workspace Panel** | `tools/a2ui-studio/` | Side panel using `da.live/nx/utils/sdk.js`, built-in **EW Agentic Chat** handoff (`actions.setPrompt`), DA block insertion (`actions.sendHTML`), live CMS override, guardrail injector, and Optel tab |
 | **EW Agentic Chat Skill** | `skills/a2ui-surface/SKILL.md` | Installable in DA Skills Editor so EW's built-in assistant generates governed A2UI v1.0 JSONL streams |
 
+## Live Demo (GitHub Pages)
+
+- **Kit Hub:** https://aemxsc.github.io/aem-a2ui-kit/
+- **Fréscopa Commerce Hybrid Demo:** https://aemxsc.github.io/aem-a2ui-kit/demos/frescopa.html
+- **SecurBank FSI Hybrid Demo:** https://aemxsc.github.io/aem-a2ui-kit/demos/securbank.html
+- **Experience Workspace A2UI Studio (`?demo=1`):** https://aemxsc.github.io/aem-a2ui-kit/tools/a2ui-studio/studio.html?demo=1
+
 ## Quick start (zero install)
 
 ```bash
@@ -33,7 +40,7 @@ Open:
 
 1. **Panel (`library` sheet in DA config):**
    - Title: `A2UI Studio`
-   - Path: `https://main--aem-a2ui-kit--aemxsc.aem.page/tools/a2ui-studio/studio.html` (append `?demo=1` for zero-config demos)
+   - Path: `https://aemxsc.github.io/aem-a2ui-kit/tools/a2ui-studio/studio.html` (or `https://main--aem-a2ui-kit--aemxsc.aem.page/tools/a2ui-studio/studio.html` once AEM Code Sync is connected; append `?demo=1` for zero-config demos)
 2. **Built-in Agentic Chat Skill:**
    - Open `https://da.live/apps/skills#/{org}/{site}` and paste `skills/a2ui-surface/SKILL.md` (or upload to `/.da/skills/a2ui-surface.md` and approve in the `skills` sheet).
 3. **Author an inline A2UI island on any DA page:**
