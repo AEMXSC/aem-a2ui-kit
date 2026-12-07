@@ -26,6 +26,7 @@ import {
 } from '../scripts/a2ui/presets.js';
 import { installIntoSite } from '../bin/install.mjs';
 import { detectWorkspaceOrigin, workspaceUrls } from '../scripts/a2ui/ew-host.js';
+import { classifyIntent, composeIntentLayout } from '../scripts/a2ui/intent-composer.js';
 import {
   createOptelTelemetry,
   OPTEL_CHECKPOINTS,
@@ -331,4 +332,49 @@ test('plain-html hydrator + cohorts + installer dry-run', async () => {
   const urls = workspaceUrls('https://author.aem.live', { org: 'aemxsc', site: 'aem-a2ui-kit', path: '/frescopa' });
   assert.equal(urls.sdk, 'https://author.aem.live/nx/utils/sdk.js');
   assert.equal(urls.canvas, 'https://author.aem.live/canvas#/aemxsc/aem-a2ui-kit/frescopa');
+});
+
+test('intent-composer: classifies prompts and composes catalog-valid A2UI layouts for both brands', async () => {
+  const [edsCatalog, spectrumCatalog, frescopaRaw, securbankRaw] = await Promise.all([
+    loadJson('catalogs/eds-blocks/catalog.json'),
+    loadJson('catalogs/spectrum/catalog.json'),
+    loadJson('content/frescopa/products.json'),
+    loadJson('content/securbank/rates.json'),
+  ]);
+
+  assert.equal(classifyIntent('frescopa', 'Show me a giftable setup under $200 with a gift note'), 'gift');
+  assert.equal(classifyIntent('frescopa', 'Fast 1-tap refill every 2 weeks'), 'refill');
+  assert.equal(classifyIntent('securbank', 'Compare 15-yr vs 30-yr and have an advisor call me tomorrow'), 'hybrid');
+  assert.equal(classifyIntent('securbank', 'Schedule a loan officer callback'), 'advisor');
+
+  const frescopaCms = normalizeDaSheet(frescopaRaw);
+  const securbankCms = normalizeContentFragments(securbankRaw);
+
+  for (const mode of ['gift', 'refill', 'compare']) {
+    const store = createSurfaceStore();
+    store.applyMany(buildFrescopaMessages(frescopaCms, {}, edsCatalog.catalogId));
+    const composed = composeIntentLayout({ brand: 'frescopa', mode, prompt: 'Gift under $200', cmsData: frescopaCms });
+    assert.ok(composed?.messages?.length >= 1, `Expected messages for frescopa:${mode}`);
+    store.applyMany(composed.messages);
+    const surface = store.get('frescopa-finder');
+    for (const cat of [edsCatalog, spectrumCatalog]) {
+      const check = validateSurface(surface, cat);
+      assert.equal(check.stats.fallbacks, 0, `Unexpected fallback in frescopa:${mode}`);
+      assert.equal(check.stats.repaired, 0, `Unexpected repair in frescopa:${mode}`);
+    }
+  }
+
+  for (const mode of ['hybrid', 'compare', 'advisor']) {
+    const store = createSurfaceStore();
+    store.applyMany(buildSecurBankMessages(securbankCms, {}, edsCatalog.catalogId));
+    const composed = composeIntentLayout({ brand: 'securbank', mode, cmsData: securbankCms });
+    assert.ok(composed?.messages?.length >= 1, `Expected messages for securbank:${mode}`);
+    store.applyMany(composed.messages);
+    const surface = store.get('securbank-quote');
+    for (const cat of [edsCatalog, spectrumCatalog]) {
+      const check = validateSurface(surface, cat);
+      assert.equal(check.stats.fallbacks, 0, `Unexpected fallback in securbank:${mode}`);
+      assert.equal(check.stats.repaired, 0, `Unexpected repair in securbank:${mode}`);
+    }
+  }
 });

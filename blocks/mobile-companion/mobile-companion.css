@@ -1,30 +1,256 @@
-/* Omnichannel Mobile Companion — Adobe Spectrum 2 workspace frame + verbatim Fréscopa & SecurBank mobile viewports */
+/* Omnichannel Companion — Adobe Spectrum 2 control frame + verbatim Fréscopa & SecurBank Web and Mobile viewports */
 
-.mobile-companion-shell {
-  max-width: 1180px;
+.mobile-companion-wrap {
+  max-width: 1240px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: 410px minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   font-family: 'Adobe Clean', adobe-clean, 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-@media (max-width: 960px) {
-  .mobile-companion-shell {
+/* Top Adobe Spectrum 2 Command Bar (Intent + Layout + Governed CF Push) */
+.mob-command-card {
+  background: #ffffff;
+  border: 1px solid #e1e1e1;
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mob-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mob-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mob-intent-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mob-intent-input {
+  flex: 1 1 320px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #d5d5d5;
+  border-radius: 999px;
+  font: 500 13.5px/1 inherit;
+  color: #131313;
+  background: #fafafa;
+}
+
+.mob-intent-input:focus {
+  outline: 2px solid #3b63fb;
+  outline-offset: 1px;
+  background: #ffffff;
+}
+
+.mob-split-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #ececec;
+}
+
+@media (max-width: 900px) {
+  .mob-split-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mob-prop-box {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mob-subhead {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #505050;
+  margin: 0;
+}
+
+.mob-prop-note {
+  font-size: 12.5px;
+  color: #606060;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Status Banner across both channels */
+.mob-sync-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef4ff;
+  border: 1px solid #cfe0ff;
+  color: #163a8a;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mob-sync-banner[hidden] { display: none; }
+
+/* Stage Grid: Web + Mobile Lockstep OR Mobile + Inspector */
+.mob-stage-lockstep {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 396px;
+  gap: 24px;
+  align-items: start;
+}
+
+.mob-stage-inspector {
+  display: grid;
+  grid-template-columns: 396px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1020px) {
+  .mob-stage-lockstep,
+  .mob-stage-inspector {
     grid-template-columns: 1fr;
     justify-items: center;
   }
 
+  .mob-web-frame,
   .mob-side {
     width: 100%;
-    max-width: 640px;
   }
 }
 
-/* Understated hardware device frame — no neon glows or synthetic gradients */
+/* Web EDS Browser Frame (Authentic site rendering — zero React/Next.js) */
+.mob-web-frame {
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #dcdcdc;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+}
+
+.mob-browser-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #f3f3f3;
+  border-bottom: 1px solid #e1e1e1;
+  font-size: 12px;
+  color: #505050;
+}
+
+.mob-browser-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.mob-browser-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #cccccc;
+}
+
+.mob-browser-url {
+  flex: 1;
+  background: #ffffff;
+  border: 1px solid #e1e1e1;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11.5px;
+  color: #3a3a3a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mob-browser-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #026169;
+  background: #e1eff0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Brand Header inside Web Frame */
+.mob-web-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+}
+
+.mob-web-frame[data-brand='frescopa'] .mob-web-header {
+  background: var(--charcoal, oklch(18.8% 0.017 48deg));
+  color: var(--cream, oklch(94.5% 0.016 80deg));
+}
+
+.mob-web-frame[data-brand='securbank'] .mob-web-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e1e8;
+}
+
+.mob-web-header img {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+.mob-web-body {
+  padding: 22px 20px 28px;
+}
+
+.mob-web-frame[data-brand='frescopa'] .mob-web-body {
+  background: var(--paper-2, oklch(94.8% 0.015 78deg));
+}
+
+.mob-web-frame[data-brand='securbank'] .mob-web-body {
+  background: #f5f7f8;
+}
+
+.mob-web-frame[data-brand='securbank'] .mob-web-surface {
+  background: #ffffff;
+  border: 1px solid #e2e1e8;
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.mob-web-surface .a2ui-eds .eds-cards-grid,
+.mob-web-surface .a2ui-eds .cards-product > ul {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+/* Understated hardware device frame — zero neon glows or synthetic gradients */
 .mob-device {
-  width: 410px;
+  width: 396px;
   max-width: 100%;
   background: #1c1c1e;
   border-radius: 44px;
@@ -37,7 +263,7 @@
 .mob-viewport {
   position: relative;
   width: 100%;
-  height: 784px;
+  height: 760px;
   border-radius: 35px;
   overflow: hidden;
   display: flex;
@@ -124,14 +350,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mob-viewport[data-brand='frescopa'] .mob-bag-btn {
+.mob-viewport[data-brand='frescopa'] .mob-bag-btn,
+.mob-web-frame[data-brand='frescopa'] .mob-bag-btn {
   background: var(--charcoal-2, oklch(24% 0.018 48deg));
   border: 1px solid var(--line-dark, oklch(34% 0.018 48deg));
   color: var(--cream, oklch(94.5% 0.016 80deg));
   font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif);
 }
 
-.mob-viewport[data-brand='securbank'] .mob-member-pill {
+.mob-member-pill {
   padding: 4px 10px;
   border-radius: 999px;
   background: #e1eff0;
@@ -155,11 +382,11 @@
 /* Brand Hero Banner inside phone */
 .mob-hero {
   position: relative;
-  height: 148px;
+  height: 132px;
   overflow: hidden;
   display: flex;
   align-items: flex-end;
-  padding: 16px;
+  padding: 14px 16px;
 }
 
 .mob-hero img {
@@ -204,7 +431,7 @@
 
 .mob-hero-copy h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.15;
   font-weight: 800;
   color: #ffffff;
@@ -220,7 +447,7 @@
 
 /* A2UI Surface adapted cleanly to 390px viewport */
 .mob-surface-mount {
-  padding: 16px 14px 24px;
+  padding: 14px 14px 24px;
 }
 
 .mob-surface-mount .a2ui-eds .eds-row,
@@ -273,7 +500,8 @@
   padding: 16px;
 }
 
-.mob-surface-mount .a2ui-eds .eds-table-wrap {
+.mob-surface-mount .a2ui-eds .eds-table-wrap,
+.mob-web-surface .a2ui-eds .eds-table-wrap {
   overflow-x: auto;
 }
 
@@ -286,18 +514,6 @@
 .mob-surface-mount .a2ui-eds .eds-metric-strip {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
-.mob-toast {
-  margin: 0 14px 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #e1eff0;
-  color: #023b40;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.mob-toast[hidden] { display: none; }
 
 /* Native Bottom Sheet inside phone for Fréscopa Bag */
 .mob-sheet-backdrop {
@@ -468,7 +684,7 @@
   font-weight: 700;
 }
 
-/* Right Column: Adobe Spectrum 2 Companion Inspector */
+/* Inspector & Stream Cards */
 .mob-side {
   min-width: 0;
   display: flex;
@@ -483,26 +699,11 @@
   background: #ffffff;
   border: 1px solid #e1e1e1;
   border-radius: 16px;
-  padding: 20px;
-}
-
-.mob-divider {
-  border: 0;
-  border-top: 1px solid #ececec;
-  margin: 14px 0;
-}
-
-.mob-subhead {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #6e6e6e;
-  margin: 0 0 8px;
+  padding: 18px 20px;
 }
 
 .mob-card h3 {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -512,7 +713,7 @@
 
 .mob-card p {
   margin: 0 0 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   color: #505050;
   line-height: 1.5;
 }
@@ -522,16 +723,12 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  margin-bottom: 12px;
 }
-
-.mob-row:last-child { margin-bottom: 0; }
 
 .mob-label {
   font-size: 12px;
   font-weight: 700;
   color: #505050;
-  margin-right: 4px;
 }
 
 .mob-seg {
@@ -555,14 +752,33 @@
   color: #ffffff;
 }
 
+.mob-chip {
+  appearance: none;
+  margin: 0;
+  border: 1px solid #d5d5d5;
+  background: #fafafa;
+  color: #292929;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font: 600 12px/1 inherit;
+  cursor: pointer;
+}
+
+.mob-chip:hover {
+  background: #eef4ff;
+  border-color: #b7ceff;
+  color: #1d4ed8;
+}
+
 .mob-input {
-  height: 36px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid #d5d5d5;
   border-radius: 8px;
-  font: 600 14px/1 inherit;
+  font: 600 13.5px/1 inherit;
   color: #131313;
-  width: 120px;
+  width: 108px;
 }
 
 .mob-btn-accent {
@@ -576,6 +792,7 @@
   border-radius: 999px;
   font: 700 13px/1 inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .mob-btn-accent:hover { background: #274dea; }
@@ -583,13 +800,13 @@
 .mob-btn-sec {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 13px;
   border-radius: 999px;
   border: 1px solid #d5d5d5;
   background: #ffffff;
   color: #292929;
-  font: 600 12.5px/1 inherit;
+  font: 600 12px/1 inherit;
   text-decoration: none;
 }
 
@@ -597,7 +814,7 @@
 
 .mob-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -617,7 +834,7 @@
 
 .mob-kpi-val {
   display: block;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: #131313;
   margin-top: 2px;

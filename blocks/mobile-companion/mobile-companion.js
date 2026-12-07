@@ -1,11 +1,12 @@
 /**
- * Omnichannel Mobile Companion block (`blocks/mobile-companion`).
+ * Omnichannel Companion block (`blocks/mobile-companion`).
  *
- * Proves the real difference between Content Fragments and A2UI on mobile:
- *  - Content Fragments / structured content own the governed DATA (`@path`: APRs, SKUs, prices).
- *  - A2UI owns the INTERACTIVE UI STRUCTURE (`updateComponents`) — morphing the entire mobile
- *    layout/flow (calculator ↔ comparison table ↔ advisor intake; bundle finder ↔ 1-tap refill)
- *    using approved brand catalog components with zero App Store release.
+ * Proves why AEM + A2UI beats React/Next.js + Headless CMS alone:
+ *  1. One Customer Intent → One A2UI `updateComponents` stream morphs BOTH the
+ *     AEM Edge Delivery Web surface (0 KB React/Next.js) and the 390px Mobile App
+ *     simultaneously — zero code push, zero App Store release.
+ *  2. Governed AEM Content Fragments / Structured Content (`@path`) push live APRs,
+ *     SKUs, prices, and disclosures to BOTH Web & Mobile across every composed layout.
  */
 import { createSurfaceStore } from '../../scripts/a2ui/protocol.js';
 import { renderSurface, h } from '../../scripts/a2ui/render-engine.js';
@@ -18,248 +19,37 @@ import {
   getCohortPrefs,
   handlePresetAction,
 } from '../../scripts/a2ui/presets.js';
+import {
+  INTENT_PROMPTS,
+  classifyIntent,
+  composeIntentLayout,
+} from '../../scripts/a2ui/intent-composer.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS } from '../../scripts/a2ui/telemetry.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
 
 const BASE = new URL('../../', import.meta.url);
 
-const LAYOUT_MODES = {
+const LAYOUT_BUTTONS = {
   frescopa: [
     { id: 'default', label: 'Bundle Finder' },
+    { id: 'gift', label: 'Gift Concierge' },
     { id: 'refill', label: '1-Tap Refill' },
-    { id: 'compare', label: 'Roast Comparison' },
+    { id: 'compare', label: 'Roast Table' },
   ],
   securbank: [
-    { id: 'default', label: 'Mortgage Calculator' },
-    { id: 'compare', label: 'Rate Comparison' },
+    { id: 'default', label: 'Calculator' },
+    { id: 'hybrid', label: 'Compare + Callback' },
+    { id: 'compare', label: 'Rate Table' },
     { id: 'advisor', label: 'Advisor Callback' },
   ],
 };
-
-function buildAlternateLayoutMessages(brand, mode, cmsData, surface, catalogId) {
-  const surfaceId = brand === 'securbank' ? 'securbank-quote' : 'frescopa-finder';
-  const items = cmsData?.items || [];
-
-  if (brand === 'securbank' && mode === 'compare') {
-    const rows = items.map((r) => [
-      r.name,
-      `${Number(r.apr).toFixed(3)}%`,
-      `${r.termYears} yr`,
-      `$${Number(r.originationFee || 0).toLocaleString('en-US')}`,
-    ]);
-    const best = items[0] || {};
-    return [
-      {
-        version: '1.0',
-        updateComponents: {
-          surfaceId,
-          components: [
-            { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['heading', 'metrics', 'table', 'cta', 'disclaimer'] },
-            { id: 'heading', type: 'Text', props: { text: 'Compare governed mortgage rates', variant: 'h3' } },
-            {
-              id: 'metrics',
-              type: 'MetricStrip',
-              props: {
-                items: [
-                  { label: 'Featured APR', value: `${Number(best.apr || 6.125).toFixed(3)}%` },
-                  { label: 'Loan Products', value: String(items.length) },
-                ],
-              },
-            },
-            {
-              id: 'table',
-              type: 'ComparisonTable',
-              props: {
-                caption: 'Live rates bound to AEM Content Fragments',
-                columns: ['Program', 'APR', 'Term', 'Fee'],
-                rows,
-                highlightColumn: 1,
-              },
-            },
-            {
-              id: 'cta',
-              type: 'Button',
-              props: { label: 'Switch to Advisor Callback →', variant: 'primary', action: { name: 'switch_layout', context: { layout: 'advisor' } } },
-            },
-            {
-              id: 'disclaimer',
-              type: 'Disclaimer',
-              props: { text: cmsData?.disclosure || 'Example rates for a fictitious bank, for illustration only.' },
-            },
-          ],
-        },
-      },
-    ];
-  }
-
-  if (brand === 'securbank' && mode === 'advisor') {
-    const featured = items[0] || {};
-    const monthly = surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo';
-    return [
-      {
-        version: '1.0',
-        updateComponents: {
-          surfaceId,
-          components: [
-            { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['summary', 'name', 'window', 'submit', 'disclaimer'] },
-            {
-              id: 'summary',
-              type: 'MetricStrip',
-              props: {
-                items: [
-                  { label: featured.name || '30-Yr Fixed', value: `${Number(featured.apr || 6.125).toFixed(3)}% APR` },
-                  { label: 'Est. Payment', value: monthly },
-                ],
-              },
-            },
-            {
-              id: 'name',
-              type: 'TextField',
-              props: { label: 'Your name', placeholder: 'Alex Morgan', value: '', bind: '/lead/name' },
-            },
-            {
-              id: 'window',
-              type: 'ChoicePicker',
-              props: {
-                label: 'Preferred callback window',
-                bind: '/lead/window',
-                value: { '@path': '/lead/window' },
-                options: [
-                  { value: 'today-pm', label: 'Today 2–5 PM' },
-                  { value: 'tomorrow-am', label: 'Tomorrow 9–12' },
-                  { value: 'email', label: 'Email quote only' },
-                ],
-              },
-            },
-            {
-              id: 'submit',
-              type: 'Button',
-              props: { label: 'Request Loan Officer Call', variant: 'primary', action: { name: 'request_callback' } },
-            },
-            {
-              id: 'disclaimer',
-              type: 'Disclaimer',
-              props: { text: cmsData?.disclosure || 'Example rates for a fictitious bank, for illustration only.' },
-            },
-          ],
-        },
-      },
-      {
-        version: '1.0',
-        updateDataModel: { surfaceId, path: '/lead', value: { name: '', window: 'today-pm' } },
-      },
-    ];
-  }
-
-  if (brand === 'frescopa' && mode === 'refill') {
-    const bean = items[0] || {};
-    return [
-      {
-        version: '1.0',
-        updateComponents: {
-          surfaceId,
-          components: [
-            { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['eyebrow', 'hero-card', 'cadence', 'reorder'] },
-            { id: 'eyebrow', type: 'Text', props: { text: '1-Tap Subscriber Refill · Zero App Release', variant: 'h3' } },
-            {
-              id: 'hero-card',
-              type: 'ProductCard',
-              props: {
-                sku: bean.sku,
-                title: bean.title,
-                subtitle: bean.subtitle,
-                price: bean.price,
-                badge: 'YOUR USUAL ROAST',
-                image: bean.image ? new URL(bean.image.replace(/^\/+/, ''), BASE).href : '',
-                selected: true,
-                actionLabel: 'Selected ✓',
-                action: { name: 'quick_reorder', context: { sku: bean.sku } },
-              },
-            },
-            {
-              id: 'cadence',
-              type: 'ChoicePicker',
-              props: {
-                label: 'Delivery cadence',
-                bind: '/refill/cadence',
-                value: { '@path': '/refill/cadence' },
-                options: [
-                  { value: '2w', label: 'Every 2 weeks' },
-                  { value: '4w', label: 'Monthly' },
-                  { value: 'once', label: 'One-time bag' },
-                ],
-              },
-            },
-            {
-              id: 'reorder',
-              type: 'Button',
-              props: {
-                label: `Add ${bean.title || 'Roast'} ($${bean.price}) to Bag`,
-                variant: 'primary',
-                action: { name: 'quick_reorder', context: { sku: bean.sku } },
-              },
-            },
-          ],
-        },
-      },
-      {
-        version: '1.0',
-        updateDataModel: { surfaceId, path: '/refill', value: { cadence: '2w' } },
-      },
-    ];
-  }
-
-  if (brand === 'frescopa' && mode === 'compare') {
-    const roasts = items.filter((p) => p.category === 'beans').length
-      ? items.filter((p) => p.category === 'beans')
-      : items.slice(0, 4);
-    const rows = roasts.map((p) => [
-      p.title,
-      `$${Number(p.price)}`,
-      p.roast || p.category,
-      (p.notes || []).slice(0, 2).join(', ') || p.badge || 'Small-batch',
-    ]);
-    return [
-      {
-        version: '1.0',
-        updateComponents: {
-          surfaceId,
-          components: [
-            { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['heading', 'table', 'cta'] },
-            { id: 'heading', type: 'Text', props: { text: 'Compare small-batch roasts', variant: 'h3' } },
-            {
-              id: 'table',
-              type: 'ComparisonTable',
-              props: {
-                caption: 'Governed prices & tasting notes from /cms',
-                columns: ['Roast', 'Price', 'Profile', 'Notes'],
-                rows,
-                highlightColumn: 1,
-              },
-            },
-            {
-              id: 'cta',
-              type: 'Button',
-              props: {
-                label: `Add ${roasts[0]?.title || 'Top Roast'} ($${roasts[0]?.price || 17}) to Bag`,
-                variant: 'primary',
-                action: { name: 'quick_reorder', context: { sku: roasts[0]?.sku } },
-              },
-            },
-          ],
-        },
-      },
-    ];
-  }
-
-  return null;
-}
 
 export default async function decorate(block) {
   const params = new URLSearchParams(window.location.search);
   const initialBrand = (params.get('brand') || params.get('preset') || 'frescopa').toLowerCase() === 'securbank'
     ? 'securbank'
     : 'frescopa';
+  const initialView = params.get('view') === 'inspector' ? 'inspector' : 'lockstep';
 
   const catalogDef = await fetch(new URL('catalogs/eds-blocks/catalog.json', BASE)).then((r) => r.json());
   const edsWidgets = createEdsWidgets();
@@ -267,12 +57,14 @@ export default async function decorate(block) {
 
   const state = {
     brand: initialBrand,
+    view: initialView, // lockstep (Web + Mobile) | inspector (Mobile + State/JSONL)
     cohort: 'everyone',
     layout: 'default',
+    promptText: '',
     cmsData: null,
     surfaceId: initialBrand === 'securbank' ? 'securbank-quote' : 'frescopa-finder',
     messages: [],
-    toast: '',
+    banner: '',
     sheetOpen: false,
     bagItems: new Map(),
     overrideValue: '',
@@ -280,7 +72,7 @@ export default async function decorate(block) {
 
   let telemetry = createOptelTelemetry({ brand: state.brand, catalogId: catalogDef.catalogId });
 
-  function rebuildSurface(cohort = state.cohort, layout = state.layout) {
+  function rebuildSurface(cohort = state.cohort, layout = state.layout, prompt = state.promptText) {
     state.cohort = cohort;
     state.layout = layout;
     const isBank = state.brand === 'securbank';
@@ -294,16 +86,18 @@ export default async function decorate(block) {
     const msgs = [...baseMsgs];
 
     if (layout !== 'default') {
-      const altMsgs = buildAlternateLayoutMessages(
-        state.brand,
-        layout,
-        state.cmsData,
-        store.get(state.surfaceId),
-        catalogDef.catalogId,
-      );
-      if (altMsgs) {
-        store.applyMany(altMsgs);
-        msgs.push(...altMsgs);
+      const surface = store.get(state.surfaceId);
+      const composed = composeIntentLayout({
+        brand: state.brand,
+        mode: layout,
+        prompt,
+        cmsData: state.cmsData,
+        monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
+        baseUrl: BASE,
+      });
+      if (composed?.messages?.length) {
+        store.applyMany(composed.messages);
+        msgs.push(...composed.messages);
       }
     }
     state.messages = msgs;
@@ -312,7 +106,8 @@ export default async function decorate(block) {
   async function loadBrand(brand, cohort = 'everyone') {
     state.brand = brand;
     state.layout = 'default';
-    state.toast = '';
+    state.promptText = '';
+    state.banner = '';
     state.sheetOpen = false;
     state.surfaceId = brand === 'securbank' ? 'securbank-quote' : 'frescopa-finder';
     telemetry = createOptelTelemetry({ brand, catalogId: catalogDef.catalogId });
@@ -330,27 +125,29 @@ export default async function decorate(block) {
     state.cmsData = hydrated.data;
     const first = state.cmsData.items?.[0] || {};
     state.overrideValue = String(isBank ? (first.apr ?? 6.125) : (first.price ?? 17));
-    rebuildSurface(cohort, 'default');
+    rebuildSurface(cohort, 'default', '');
     render();
   }
 
-  function switchLayout(layoutId) {
-    rebuildSurface(state.cohort, layoutId);
-    const label = (LAYOUT_MODES[state.brand] || []).find((m) => m.id === layoutId)?.label || layoutId;
-    state.toast = `A2UI updateComponents switched mobile layout → ${label} (same governed /cms data, zero app release).`;
+  function runIntent(promptText, explicitMode = null) {
+    state.promptText = promptText;
+    const mode = explicitMode || classifyIntent(state.brand, promptText);
+    rebuildSurface(state.cohort, mode, promptText);
+    const label = (LAYOUT_BUTTONS[state.brand] || []).find((b) => b.id === mode)?.label || mode;
+    state.banner = `A2UI updateComponents → morphed Web (EDS) + Mobile simultaneously to "${label}" (0 KB React, zero App Store release).`;
     telemetry.record(OPTEL_CHECKPOINTS.SURFACE, {
       surfaceId: state.surfaceId,
-      source: `mobile:recompose:${layoutId}`,
+      source: `omnichannel:intent:${mode}`,
       target: catalogDef.catalogId,
     });
     render();
   }
 
   function applyCohort(cohortId) {
-    rebuildSurface(cohortId, state.layout);
+    rebuildSurface(cohortId, state.layout, state.promptText);
     telemetry.record(OPTEL_CHECKPOINTS.ACTION, {
       surfaceId: state.surfaceId,
-      source: 'mobile:cohort-switch',
+      source: 'omnichannel:cohort',
       target: cohortId,
     });
     render();
@@ -365,13 +162,13 @@ export default async function decorate(block) {
     if (isBank) first.apr = num;
     else first.price = num;
 
-    rebuildSurface(state.cohort, state.layout);
-    state.toast = isBank
-      ? `CF data updated to ${num}% APR — reflected automatically across Calculator, Comparison, and Callback layouts.`
-      : `Catalog price updated to $${num} — reflected automatically across Finder, Refill, and Comparison layouts.`;
+    rebuildSurface(state.cohort, state.layout, state.promptText);
+    state.banner = isBank
+      ? `AEM Content Fragment updated to ${num}% APR → pushed live to Web & Mobile across every A2UI layout.`
+      : `Structured Catalog updated to $${num} → pushed live to Web & Mobile across every A2UI layout.`;
     telemetry.record(OPTEL_CHECKPOINTS.HYDRATE, {
       surfaceId: state.surfaceId,
-      source: 'mobile-cf-data-update',
+      source: 'omnichannel:cf-push',
       target: String(num),
     });
     render();
@@ -380,21 +177,44 @@ export default async function decorate(block) {
   async function onAction(envelope, surface) {
     const name = envelope.userAction?.name;
     if (name === 'switch_layout' && envelope.userAction?.context?.layout) {
-      switchLayout(envelope.userAction.context.layout);
+      runIntent(state.promptText, envelope.userAction.context.layout);
       return;
     }
 
     if (name === 'request_callback') {
       const leadName = surface.model.get('/lead/name') || 'Member';
-      const win = surface.model.get('/lead/window') || 'today-pm';
+      const win = surface.model.get('/lead/window') || 'tomorrow-am';
       const apr = `${Number(state.cmsData?.items?.[0]?.apr || 6.125).toFixed(3)}% APR`;
-      state.toast = `Callback scheduled for ${leadName} (${win}) at governed ${apr}.`;
+      state.banner = `Advisor callback scheduled for ${leadName} (${win}) at governed ${apr} — Optel convert recorded.`;
       telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
         surfaceId: state.surfaceId,
-        source: 'mobile:advisor-callback',
+        source: 'omnichannel:advisor-callback',
         target: apr,
       });
       render();
+      return;
+    }
+
+    if (name === 'add_gift_set') {
+      const skus = envelope.userAction?.context?.skus || [];
+      const picks = (state.cmsData?.items || []).filter((p) => skus.includes(p.sku));
+      const cartItems = picks.map((p) => ({ sku: p.sku, title: p.title, price: Number(p.price) || 0, quantity: 1 }));
+      if (cartItems.length) {
+        await addToCommerceCart(cartItems);
+        for (const item of cartItems) {
+          const prev = state.bagItems.get(item.sku);
+          state.bagItems.set(item.sku, prev ? { ...prev, quantity: prev.quantity + 1 } : item);
+        }
+        state.sheetOpen = true;
+        const note = surface.model.get('/gift/note');
+        state.banner = `Gift set (${cartItems.length} items) added to bag${note ? ` with note: "${note}"` : ''}.`;
+        telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+          surfaceId: state.surfaceId,
+          source: 'omnichannel:gift-set',
+          target: String(cartItems.length),
+        });
+        render();
+      }
       return;
     }
 
@@ -409,7 +229,7 @@ export default async function decorate(block) {
         state.sheetOpen = true;
         telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
           surfaceId: state.surfaceId,
-          source: 'mobile:quick-reorder',
+          source: 'omnichannel:quick-reorder',
           target: cartItem.sku,
         });
         render();
@@ -444,7 +264,7 @@ export default async function decorate(block) {
     } else if (name === 'lock_rate') {
       const monthly = surface.model.get('/recommended/monthlyFormatted') || '';
       const apr = surface.model.get('/recommended/aprLabel') || '';
-      state.toast = `Mortgage offer saved (${apr ? `${apr} · ` : ''}${monthly}).`;
+      state.banner = `Mortgage offer saved (${apr ? `${apr} · ` : ''}${monthly}) — Optel convert recorded.`;
       render();
     }
   }
@@ -484,7 +304,7 @@ export default async function decorate(block) {
           }, '×'),
         ),
         !list.length
-          ? h('p', { style: 'font-size:13px;margin:0 0 8px;' }, 'Your bag is empty. Pick items in the Finder and tap Add bundle to bag.')
+          ? h('p', { style: 'font-size:13px;margin:0 0 8px;' }, 'Your bag is empty. Select items or run a Gift/Refill prompt above.')
           : h(
             'div',
             {},
@@ -516,7 +336,7 @@ export default async function decorate(block) {
                 onClick: () => {
                   state.bagItems.clear();
                   state.sheetOpen = false;
-                  state.toast = `Order confirmed (${count} item(s), $${total.toLocaleString('en-US')}) — Optel convert recorded.`;
+                  state.banner = `Order confirmed (${count} item(s), $${total.toLocaleString('en-US')}) — Optel convert recorded.`;
                   render();
                 },
               }, 'Checkout'),
@@ -532,13 +352,16 @@ export default async function decorate(block) {
     const bagCount = [...state.bagItems.values()].reduce((s, i) => s + i.quantity, 0);
     const summary = telemetry.summarize();
     const cohorts = COHORTS[state.brand] || [];
-    const layouts = LAYOUT_MODES[state.brand] || [];
+    const layouts = LAYOUT_BUTTONS[state.brand] || [];
+    const intents = INTENT_PROMPTS[state.brand] || [];
     const first = state.cmsData?.items?.[0] || {};
 
-    const surfaceMount = h('div', { className: 'mob-surface-mount' });
+    // Render BOTH Web and Mobile from the exact same surface store!
+    const mobileMount = h('div', { className: 'mob-surface-mount' });
+    const webMount = h('div', { className: 'mob-web-surface' });
     if (surface) {
       renderSurface({
-        container: surfaceMount,
+        container: mobileMount,
         surface,
         catalog: catalogDef,
         widgets: edsWidgets,
@@ -547,8 +370,127 @@ export default async function decorate(block) {
         theme: 'a2ui-eds',
         brand: state.brand,
       });
+      if (state.view === 'lockstep') {
+        renderSurface({
+          container: webMount,
+          surface,
+          catalog: catalogDef,
+          widgets: edsWidgets,
+          telemetry,
+          onAction,
+          theme: 'a2ui-eds',
+          brand: state.brand,
+        });
+      }
     }
 
+    // Top Spectrum 2 Command Card
+    const commandCard = h(
+      'section',
+      { className: 'mob-command-card', 'aria-label': 'Omnichannel A2UI & Content Fragment Controls' },
+      h(
+        'div',
+        { className: 'mob-top-bar' },
+        h(
+          'div',
+          { className: 'mob-group' },
+          h('span', { className: 'mob-label' }, 'Brand:'),
+          h('button', { type: 'button', className: `mob-seg ${!isBank ? 'is-active' : ''}`, onClick: () => loadBrand('frescopa', 'everyone') }, 'Fréscopa'),
+          h('button', { type: 'button', className: `mob-seg ${isBank ? 'is-active' : ''}`, onClick: () => loadBrand('securbank', 'everyone') }, 'SecurBank'),
+          h('span', { className: 'mob-label', style: 'margin-left:8px;' }, 'Cohort:'),
+          cohorts.map((c) => h('button', {
+            type: 'button',
+            className: `mob-seg ${state.cohort === c.id ? 'is-active' : ''}`,
+            onClick: () => applyCohort(c.id),
+          }, c.label)),
+        ),
+        h(
+          'div',
+          { className: 'mob-group' },
+          h('button', {
+            type: 'button',
+            className: `mob-seg ${state.view === 'lockstep' ? 'is-active' : ''}`,
+            onClick: () => { state.view = 'lockstep'; render(); },
+          }, 'Web + Mobile Lockstep'),
+          h('button', {
+            type: 'button',
+            className: `mob-seg ${state.view === 'inspector' ? 'is-active' : ''}`,
+            onClick: () => { state.view = 'inspector'; render(); },
+          }, 'Mobile + JSONL Inspector'),
+        ),
+      ),
+      h(
+        'form',
+        {
+          className: 'mob-intent-form',
+          onSubmit: (e) => {
+            e.preventDefault();
+            if (state.promptText.trim()) runIntent(state.promptText.trim());
+          },
+        },
+        h('input', {
+          type: 'text',
+          className: 'mob-intent-input',
+          value: state.promptText,
+          'aria-label': 'Customer intent prompt',
+          placeholder: isBank
+            ? 'Type a customer intent (e.g. "Compare 15-yr vs 30-yr and have an advisor call me tomorrow")'
+            : 'Type a customer intent (e.g. "Giftable pour-over setup under $200 with a gift note")',
+          onInput: (e) => { state.promptText = e.target.value; },
+        }),
+        h('button', { type: 'submit', className: 'mob-btn-accent' }, 'Compose Web + Mobile'),
+      ),
+      h(
+        'div',
+        { className: 'mob-row' },
+        h('span', { className: 'mob-label' }, 'Try intent:'),
+        intents.map((item) => h('button', {
+          type: 'button',
+          className: 'mob-chip',
+          onClick: () => runIntent(item.prompt, item.id),
+        }, item.label)),
+      ),
+      h(
+        'div',
+        { className: 'mob-split-controls' },
+        h(
+          'div',
+          { className: 'mob-prop-box' },
+          h('div', { className: 'mob-subhead' }, 'A2UI Surface Composition (Zero React Build · Zero App Release)'),
+          h('p', { className: 'mob-prop-note' }, 'Re-composes the interactive screen layout on both Web & Mobile via updateComponents.'),
+          h(
+            'div',
+            { className: 'mob-row' },
+            layouts.map((b) => h('button', {
+              type: 'button',
+              className: `mob-seg ${state.layout === b.id ? 'is-active' : ''}`,
+              onClick: () => runIntent(state.promptText, b.id),
+            }, b.label)),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'mob-prop-box' },
+          h('div', { className: 'mob-subhead' }, 'AEM Content Fragment / Structured Data (@path Push)'),
+          h('p', { className: 'mob-prop-note' }, 'Authors govern facts once in EW — updates every Web & Mobile composition instantly.'),
+          h(
+            'div',
+            { className: 'mob-row' },
+            h('span', { className: 'mob-label' }, isBank ? `${first.name || '30-Yr Fixed'} APR (%):` : `${first.title || 'Midnight Espresso'} ($):`),
+            h('input', {
+              type: 'number',
+              step: isBank ? '0.125' : '1',
+              className: 'mob-input',
+              value: state.overrideValue,
+              onInput: (e) => { state.overrideValue = e.target.value; },
+            }),
+            h('button', { type: 'button', className: 'mob-btn-accent', onClick: pushCmsOverride }, 'Push to Web & Mobile'),
+          ),
+        ),
+      ),
+    );
+
+    // Authentic 390px Mobile Device Viewport
     const device = h(
       'div',
       { className: 'mob-device' },
@@ -594,8 +536,7 @@ export default async function decorate(block) {
               h('h2', {}, isBank ? 'Home mortgage rates, tailored to you.' : 'Coffee roasted for how you brew.'),
             ),
           ),
-          state.toast ? h('div', { className: 'mob-toast', role: 'status' }, state.toast) : null,
-          surfaceMount,
+          mobileMount,
         ),
         !isBank ? renderBagSheet() : null,
         h(
@@ -603,17 +544,45 @@ export default async function decorate(block) {
           { className: 'mob-tabbar', role: 'tablist', 'aria-label': 'Mobile app navigation' },
           isBank
             ? [
-              h('button', { type: 'button', className: state.layout === 'default' ? 'is-active' : '', onClick: () => switchLayout('default') }, 'Calculator'),
-              h('button', { type: 'button', className: state.layout === 'compare' ? 'is-active' : '', onClick: () => switchLayout('compare') }, 'Compare'),
-              h('button', { type: 'button', className: state.layout === 'advisor' ? 'is-active' : '', onClick: () => switchLayout('advisor') }, 'Advisor'),
+              h('button', { type: 'button', className: state.layout === 'default' ? 'is-active' : '', onClick: () => runIntent('', 'default') }, 'Calculator'),
+              h('button', { type: 'button', className: state.layout === 'compare' || state.layout === 'hybrid' ? 'is-active' : '', onClick: () => runIntent('', 'compare') }, 'Compare'),
+              h('button', { type: 'button', className: state.layout === 'advisor' ? 'is-active' : '', onClick: () => runIntent('', 'advisor') }, 'Advisor'),
             ]
             : [
-              h('button', { type: 'button', className: state.layout === 'default' ? 'is-active' : '', onClick: () => switchLayout('default') }, 'Finder'),
-              h('button', { type: 'button', className: state.layout === 'refill' ? 'is-active' : '', onClick: () => switchLayout('refill') }, 'Refill'),
+              h('button', { type: 'button', className: state.layout === 'default' ? 'is-active' : '', onClick: () => runIntent('', 'default') }, 'Finder'),
+              h('button', { type: 'button', className: state.layout === 'refill' || state.layout === 'gift' ? 'is-active' : '', onClick: () => runIntent('', 'refill') }, 'Refill'),
               h('button', { type: 'button', onClick: () => { state.sheetOpen = !state.sheetOpen; render(); } }, `Bag (${bagCount})`),
             ],
         ),
       ),
+    );
+
+    // Authentic Web EDS Frame (shown in Lockstep mode)
+    const webFrame = h(
+      'div',
+      { className: 'mob-web-frame', 'data-brand': state.brand },
+      h(
+        'div',
+        { className: 'mob-browser-bar' },
+        h('span', { className: 'mob-browser-dots', 'aria-hidden': 'true' }, h('span', {}), h('span', {}), h('span', {})),
+        h('span', { className: 'mob-browser-url' }, `https://main--aem-a2ui-kit--aemxsc.aem.page/${state.brand}`),
+        h('span', { className: 'mob-browser-tag' }, 'AEM EDS · 0 KB React'),
+      ),
+      h(
+        'div',
+        { className: 'mob-web-header' },
+        h('img', {
+          src: new URL(isBank ? 'assets/securbank/securbank_logo.svg' : 'assets/frescopa/frescopa-logo-light.svg', BASE).href,
+          alt: isBank ? 'SecurBank' : 'Fréscopa',
+        }),
+        isBank
+          ? h('a', { className: 'mob-btn-sec', href: '/securbank' }, 'Full Web Page ↗')
+          : h('div', { className: 'mob-group' },
+            h('button', { type: 'button', className: 'mob-bag-btn', onClick: () => { state.sheetOpen = !state.sheetOpen; render(); } }, `Bag (${bagCount})`),
+            h('a', { className: 'mob-btn-sec', href: '/frescopa' }, 'Full Page ↗'),
+          ),
+      ),
+      h('div', { className: 'mob-web-body' }, webMount),
     );
 
     const liveModelSnapshot = isBank
@@ -631,84 +600,16 @@ export default async function decorate(block) {
         prefs: surface?.model?.get('/prefs') || {},
         bundle: surface?.model?.get('/bundle') || {},
       };
-
     const jsonlText = state.messages.map((m) => JSON.stringify(m)).join('\n');
 
-    const side = h(
+    const inspectorPanel = h(
       'div',
       { className: 'mob-side' },
       h(
         'div',
         { className: 'mob-card' },
-        h('h3', {}, '1. Omnichannel Brand & Cohort'),
-        h('p', {}, 'Same A2UI v1.0 JSONL stream and governed AEM content rendered inside a 390px mobile viewport using verbatim Fréscopa and SecurBank tokens.'),
-        h(
-          'div',
-          { className: 'mob-row' },
-          h('span', { className: 'mob-label' }, 'Brand:'),
-          h('button', {
-            type: 'button',
-            className: `mob-seg ${!isBank ? 'is-active' : ''}`,
-            onClick: () => loadBrand('frescopa', 'everyone'),
-          }, 'Fréscopa'),
-          h('button', {
-            type: 'button',
-            className: `mob-seg ${isBank ? 'is-active' : ''}`,
-            onClick: () => loadBrand('securbank', 'everyone'),
-          }, 'SecurBank'),
-        ),
-        h(
-          'div',
-          { className: 'mob-row' },
-          h('span', { className: 'mob-label' }, 'Cohort:'),
-          cohorts.map((c) => h('button', {
-            type: 'button',
-            className: `mob-seg ${state.cohort === c.id ? 'is-active' : ''}`,
-            onClick: () => applyCohort(c.id),
-          }, c.label)),
-        ),
-        h(
-          'div',
-          { className: 'mob-row' },
-          h('a', { className: 'mob-btn-sec', href: isBank ? '/securbank' : '/frescopa' }, `Open ${isBank ? 'SecurBank' : 'Fréscopa'} Web Page ↗`),
-          h('a', { className: 'mob-btn-sec', href: `/tools/a2ui-studio/studio.html?demo=1&preset=${state.brand}` }, 'Open A2UI Studio ↗'),
-        ),
-      ),
-      h(
-        'div',
-        { className: 'mob-card' },
-        h('h3', {}, '2. What A2UI Owns vs. What Content Fragments Own'),
-        h('p', {}, 'Content Fragments change values inside a fixed screen. A2UI re-composes the interactive screen layout and flow itself via updateComponents — zero App Store release.'),
-        h('div', { className: 'mob-subhead' }, 'A2UI Surface Layout (updateComponents — zero app release)'),
-        h(
-          'div',
-          { className: 'mob-row' },
-          layouts.map((m) => h('button', {
-            type: 'button',
-            className: `mob-seg ${state.layout === m.id ? 'is-active' : ''}`,
-            onClick: () => switchLayout(m.id),
-          }, m.label)),
-        ),
-        h('hr', { className: 'mob-divider' }),
-        h('div', { className: 'mob-subhead' }, 'Governed Content Fragment / Catalog Data (@path — shared across all layouts)'),
-        h(
-          'div',
-          { className: 'mob-row' },
-          h('span', { className: 'mob-label' }, isBank ? `${first.name || '30-Year Fixed'} APR (%):` : `${first.title || 'Midnight Espresso'} ($):`),
-          h('input', {
-            type: 'number',
-            step: isBank ? '0.125' : '1',
-            className: 'mob-input',
-            value: state.overrideValue,
-            onInput: (e) => { state.overrideValue = e.target.value; },
-          }),
-          h('button', { type: 'button', className: 'mob-btn-accent', onClick: pushCmsOverride }, 'Update CF Value'),
-        ),
-      ),
-      h(
-        'div',
-        { className: 'mob-card' },
-        h('h3', {}, '3. Shared A2UI State & Optel Checkpoints'),
+        h('h3', {}, 'Why AEM + A2UI Beats React / Next.js'),
+        h('p', {}, 'One governed A2UI v1.0 JSONL stream renders natively in AEM Edge Delivery (0 KB React runtime) and inside the mobile app — no duplicated JSX/SwiftUI builds, no App Store wait, and every APR/SKU stays locked to AEM Content Fragments.'),
         h(
           'div',
           { className: 'mob-kpi-grid' },
@@ -726,8 +627,19 @@ export default async function decorate(block) {
       ),
     );
 
+    const stage = state.view === 'lockstep'
+      ? h('div', { className: 'mob-stage-lockstep' }, webFrame, device)
+      : h('div', { className: 'mob-stage-inspector' }, device, inspectorPanel);
+
+    const bannerEl = h(
+      'div',
+      { className: 'mob-sync-banner', hidden: !state.banner, role: 'status' },
+      h('span', {}, state.banner),
+      h('span', { style: 'font-size:11.5px;opacity:0.85;white-space:nowrap;' }, `Optel events: ${summary.totalEvents}`),
+    );
+
     block.className = 'mobile-companion block';
-    block.replaceChildren(h('div', { className: 'mobile-companion-shell' }, device, side));
+    block.replaceChildren(h('div', { className: 'mobile-companion-wrap' }, commandCard, bannerEl, stage));
   }
 
   await loadBrand(initialBrand, 'everyone');
