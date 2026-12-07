@@ -13,7 +13,7 @@
       "brew": "espresso",
       "roast": "dark",
       "price": 17,
-      "badge": "Dark Roast · 250g",
+      "badge": "COFFEE",
       "image": "assets/frescopa/img/bag.jpg",
       "notes": "Dark chocolate, Toasted almond, Molasses",
       "disclosure": "Roasted weekly. Live SKU HBEX213 from Fréscopa Commerce catalog."
@@ -26,7 +26,7 @@
       "brew": "pourover",
       "roast": "light",
       "price": 21,
-      "badge": "Single Origin · 250g",
+      "badge": "SINGLE ORIGIN",
       "image": "assets/frescopa/img/hero-1.jpg",
       "notes": "Jasmine, Bergamot, White peach",
       "disclosure": "Direct-trade harvest lot. Governed price from Fréscopa catalog."
@@ -39,7 +39,7 @@
       "brew": "drip",
       "roast": "medium",
       "price": 19,
-      "badge": "Medium Roast · 250g",
+      "badge": "COFFEE",
       "image": "assets/frescopa/img/edit-1.jpg",
       "notes": "Red apple, Panela, Cocoa nib",
       "disclosure": "Direct-trade harvest lot. Governed price from Fréscopa catalog."
@@ -52,7 +52,7 @@
       "brew": "coldbrew",
       "roast": "medium",
       "price": 16,
-      "badge": "House Favorite · 250g",
+      "badge": "COFFEE",
       "image": "assets/frescopa/img/bag.jpg",
       "notes": "Caramel, Milk chocolate, Sweet orange",
       "disclosure": "Small-batch roasted weekly. Governed price from Fréscopa catalog."
@@ -65,7 +65,7 @@
       "brew": "espresso",
       "roast": "all",
       "price": 2199,
-      "badge": "Bean-to-Cup · CSM6001",
+      "badge": "MACHINE",
       "image": "assets/frescopa/img/cafe.jpg",
       "notes": "58 dB quiet grind, Auto milk wand, 2-yr warranty",
       "disclosure": "Adobe Commerce SKU CSM6001. Ships free with 30-morning home trial."
@@ -78,7 +78,7 @@
       "brew": "pourover",
       "roast": "all",
       "price": 349,
-      "badge": "Filter Brewer · CSM6005",
+      "badge": "BREWER",
       "image": "assets/frescopa/img/edit-1.jpg",
       "notes": "1°C PID bloom control, Thermal carafe, 2-yr warranty",
       "disclosure": "Adobe Commerce SKU CSM6005. Ships free with 30-morning home trial."

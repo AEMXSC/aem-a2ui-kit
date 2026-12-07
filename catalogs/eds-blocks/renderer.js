@@ -48,10 +48,22 @@ export function createEdsWidgets() {
     List({ props, rawProps, renderChild, h }) {
       const items = Array.isArray(props.items) ? props.items : [];
       const basePath = rawProps.items?.['@path'] || rawProps.items?.path || '';
-      const cls = props.layout === 'stack' ? 'eds-list-stack' : 'eds-list-grid';
+      if (props.layout !== 'stack') {
+        return h(
+          'div',
+          { className: 'cards-product' },
+          h(
+            'ul',
+            {},
+            items.map((_item, idx) => (
+              props.templateId ? renderChild(props.templateId, `${basePath}/${idx}`) : null
+            )),
+          ),
+        );
+      }
       return h(
         'div',
-        { className: cls },
+        { className: 'eds-list-stack' },
         items.map((_item, idx) => (
           props.templateId ? renderChild(props.templateId, `${basePath}/${idx}`) : null
         )),
@@ -113,38 +125,34 @@ export function createEdsWidgets() {
     },
 
     ProductCard({ props, triggerAction, h }) {
-      const notes = Array.isArray(props.notes) ? props.notes : [];
       return h(
-        'article',
-        { className: `eds-product ${props.selected ? 'is-selected' : ''}`.trim() },
+        'li',
+        { className: props.selected ? 'is-selected' : '' },
         h(
           'div',
-          { className: 'eds-product-media' },
+          { className: 'cards-product-card-image' },
           props.image
-            ? h('img', { src: props.image, alt: props.title || '', loading: 'lazy' })
+            ? h('picture', {}, h('img', { src: props.image, alt: props.title || '', loading: 'lazy' }))
             : h('div', { className: 'eds-product-swatch', 'aria-hidden': 'true' }, props.title || ''),
-          props.badge ? h('span', { className: 'eds-product-cat' }, props.badge) : null,
+          props.badge ? h('span', { className: 'cards-product-cat' }, props.badge) : null,
         ),
         h(
           'div',
-          { className: 'eds-product-body' },
+          { className: 'cards-product-card-body' },
+          h('h3', {}, props.title || ''),
+          props.subtitle ? h('p', {}, props.subtitle) : null,
           h(
             'div',
-            { className: 'eds-product-head' },
-            h('h3', { className: 'eds-product-title' }, props.title || ''),
-            h('span', { className: 'eds-product-price' }, formatMoney(props.price)),
+            { className: 'cards-product-card-foot' },
+            h('span', { className: 'cards-product-price' }, formatMoney(props.price)),
+            props.action
+              ? h('button', {
+                type: 'button',
+                className: 'cards-product-cta',
+                onClick: () => triggerAction(props.action, { sku: props.sku, title: props.title }),
+              }, props.actionLabel || (props.selected ? 'In bundle ✓' : 'Add to cart →'))
+              : null,
           ),
-          props.subtitle ? h('p', { className: 'eds-product-sub' }, props.subtitle) : null,
-          notes.length
-            ? h('p', { className: 'eds-product-notes' }, notes.join(' · '))
-            : null,
-          props.action
-            ? h('div', { className: 'eds-product-foot' }, h('button', {
-              type: 'button',
-              className: `eds-btn ${props.selected ? 'eds-btn-secondary' : 'eds-btn-primary'}`,
-              onClick: () => triggerAction(props.action, { sku: props.sku, title: props.title }),
-            }, props.actionLabel || (props.selected ? 'In your bundle' : 'Add to bundle')))
-            : null,
         ),
       );
     },

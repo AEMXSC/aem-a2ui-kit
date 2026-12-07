@@ -38,7 +38,7 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
       ...item,
       image: resolveAssetUrl(item.image),
       selected,
-      actionLabel: selected ? 'In your bundle' : 'Add to bundle',
+      actionLabel: selected ? 'In bundle ✓' : 'Add to cart →',
       action: { name: 'toggle_sku', context: { sku: item.sku } },
     };
   });

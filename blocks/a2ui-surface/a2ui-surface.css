@@ -34,6 +34,7 @@
 
 .a2ui-dock-btn {
   appearance: none;
+  margin: 0;
   border: 1px solid #d5d5d5;
   background: #ffffff;
   color: #131313;
@@ -77,6 +78,8 @@
 
 .a2ui-s2-close {
   appearance: none;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: transparent;
   width: 28px;
@@ -98,6 +101,7 @@
 
 .a2ui-s2-btn-accent {
   appearance: none;
+  margin: 0;
   border: 0;
   background: #3b63fb;
   color: #ffffff;

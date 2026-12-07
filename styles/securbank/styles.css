@@ -1,0 +1,399 @@
+/*
+ * Copyright 2020 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+ *,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+ :root {
+  /* colors */
+  --link-color: #026169;
+  --link-hover-color: #3E6470;
+  --background-color: #fff;
+  --overlay-background-color: #eee;
+  --highlight-background-color: #ccc;
+  --text-color: #2c2c2c;
+
+  /* fonts */
+  --body-font-family: 'adobe-clean', helvetica, ubuntu, roboto, noto, sans-serif;
+  --heading-font-family: var(--body-font-family);
+  --fixed-font-family: 'Roboto Mono', menlo, consolas, 'Liberation Mono', monospace;
+
+  /* body sizes */
+  --body-font-size-m: 22px;
+  --body-font-size-s: 18px;
+  --body-font-size-xs: 16px;
+
+  /* heading sizes */
+  --heading-font-size-xxl: 48px;
+  --heading-font-size-xl: 40px;
+  --heading-font-size-l: 32px;
+  --heading-font-size-m: 24px;
+  --heading-font-size-s: 20px;
+  --heading-font-size-xs: 18px;
+
+  /* nav height */
+  --nav-height: 72px;
+}
+
+@font-face {
+  font-family: roboto-fallback;
+  size-adjust: 100.06%;
+  ascent-override: 95%;
+  src: local('Arial');
+}
+
+@media (width >= 900px) {
+  :root {
+    --heading-font-size-xxl: 60px;
+    --heading-font-size-xl: 48px;
+    --heading-font-size-l: 36px;
+    --heading-font-size-m: 30px;
+    --heading-font-size-s: 24px;
+    --heading-font-size-xs: 22px;
+  }
+}
+
+body {
+  font-size: var(--body-font-size-s);
+  margin: 0;
+  font-family: var(--body-font-family);
+  line-height: 1.6;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  -webkit-font-smoothing: antialiased;
+  display: none;
+}
+
+body.appear {
+  display: unset;
+}
+
+header {
+  height: var(--nav-height);
+}
+
+h1, h2, h3,
+h4, h5, h6 {
+  font-family: var(--heading-font-family);
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1em;
+  margin-bottom: .5em;
+  scroll-margin: calc(var(--nav-height) + 1em);
+}
+
+h1 { font-size: var(--heading-font-size-xxl) }
+h2 { font-size: var(--heading-font-size-xl) }
+h3 { font-size: var(--heading-font-size-l) }
+h4 { font-size: var(--heading-font-size-m) }
+h5 { font-size: var(--heading-font-size-s) }
+h6 { font-size: var(--heading-font-size-xs) }
+
+p, dl, ol, ul, pre, blockquote {
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+
+hr {
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+  border: 0;
+  border-bottom: 1px solid var(--overlay-background-color);
+}
+
+code, pre, samp {
+  font-family: var(--fixed-font-family);
+  font-size: var(--body-font-size-s);
+}
+
+code, samp {
+  padding: .125em;
+}
+
+pre {
+  overflow: scroll;
+}
+
+main pre {
+  background-color: var(--light-color);
+  padding: 1em;
+  border-radius: .25em;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* links */
+a:any-link {
+  color: var(--link-color);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  color: var(--link-hover-color);
+}
+
+/* buttons */
+a.button:any-link, button {
+  font-family: var(--body-font-family);
+  display: inline-block;
+  box-sizing: border-box;
+  text-decoration: none;
+  border: 2px solid transparent;
+  padding: 5px 30px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--background-color);
+  background-color: var(--link-color);
+  margin: 16px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 30px;
+}
+
+a.button:hover, a.button:focus, button:hover, button:focus  {
+  background-color: var(--link-hover-color);
+  cursor: pointer;
+}
+
+button:disabled, button:disabled:hover {
+  background-color: var(--light-color);
+  cursor: unset;
+}
+
+a.button.secondary, button.secondary {
+  background-color: unset;
+  border: 2px solid currentcolor;
+  color: var(--text-color)
+}
+
+main img {
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+
+.icon {
+  display: inline-block;
+  height: 24px;
+  width: 24px;
+}
+
+.icon img {
+  height: 100%;
+  width: 100%;
+}
+
+.icon svg {
+  height: 100%;
+  width: 100%;
+}
+
+/* stylelint-disable-next-line selector-class-pattern */
+.icon-securbank_logo {
+  width: 128px;
+  height: 48px;
+}
+
+@media (width >= 900px) {
+  /* stylelint-disable-next-line selector-class-pattern */
+  .icon-securbank_logo {
+    width: 100%;
+    height: 100%;
+  }
+  
+}
+
+
+main .section {
+  padding: 12px 0;
+}
+
+@media (width >= 600px) {
+  main .section {
+    padding: 18px 0;
+  }
+}
+
+@media (width >= 900px) {
+  .section > div {
+    max-width: 1280px;
+    margin: auto;
+  }
+}
+
+
+/* section metadata */
+main .section.highlight {
+  background-color: var(--highlight-background-color);
+}
+
+.section h2 {
+  text-align: center;
+  font-size: 36px;
+}
+
+
+main .columns-container  {
+  background-color: #F3F2F6;
+} 
+
+main .section-heading {
+  text-align: center;
+  padding: 40px;
+  font-size: 36px;
+}
+
+/* Section layout variations */
+.section.columns {
+    display: flex;
+    align-items: center;
+    gap: 80px;
+    padding: 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* 60/40 split — form on left, promotional content on right.
+   Uses grid so the ratio is exact and holds regardless of content height. */
+.section.split {
+    display: grid;
+    grid-template-columns: var(--split-left, 7fr) var(--split-right, 3fr);
+    gap: 40px;
+    padding: 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+/* In a split grid the grid itself controls item sizing.
+   The global `.section > div { margin: auto }` rule collapses grid items to
+   their intrinsic width and centres them, leaving a gap on the left of the
+   form column. Reset both properties here so items fill their column tracks. */
+.section.split > div {
+    max-width: unset;
+    margin: 0;
+}
+
+/* Form (left) stays top-aligned; promo panel (right) fills the full row height */
+.section.split > :first-child {
+    align-self: start;
+}
+
+.section.split > :nth-child(2) {
+    align-self: stretch;
+}
+
+/* Any block beyond the first two spans the full row */
+.section.split > :nth-child(n+3) {
+    grid-column: 1 / -1;
+}
+
+/* Right panel and its image fill the row height, anchored to the top */
+.section.split > :nth-child(2),
+.section.split > :nth-child(2) > div {
+    height: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.section.split > :nth-child(2) img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+
+/* Remove default <p> margin so the image fills from the very top of the column */
+.section.split > :nth-child(2) p {
+    margin: 0;
+}
+
+.section.split > :nth-child(2) picture {
+    display: block;
+}
+
+@media (width < 1200px) {
+    .section.split {
+        gap: 24px;
+        padding: 20px;
+    }
+}
+
+@media (width < 900px) {
+    .section.split {
+        grid-template-columns: 1fr;
+        padding: 0;
+    }
+}
+
+/* Tighten column gap inside the overlap card — 40px feels too wide there */
+.section.overlap.split {
+    gap: 16px;
+}
+
+/* When a form sits inside an overlap section, suppress the form-wrapper's
+   own card appearance — the section itself provides the outer container. */
+.section.overlap .form-wrapper {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+}
+
+/* Overlap — section rises over the previous section */
+.section.overlap {
+    position: relative;
+    z-index: 1;
+    margin-top: -80px;
+    background: transparent;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 12%);
+    padding: 2px;
+}
+
+@media (width < 900px) {
+    .section.overlap {
+        margin-top: -40px;
+        padding: 24px 16px;
+        border-radius: 12px 12px 0 0;
+    }
+}
+
+/* Media queries */
+@media (width < 1200px) {
+    .section.columns {
+        gap: 40px;
+        padding: 20px;
+    }
+}
+
+@media (width < 900px) {
+    .section.columns {
+        flex-direction: column;
+        padding: 0;
+    }
+}
+
+@media (width < 900px) {
+  main .form-wrapper {
+      padding: 24px;
+  }
+}

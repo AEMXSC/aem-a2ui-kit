@@ -5,46 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fréscopa Atelier · Coffee &amp; Equipment</title>
   <link rel="icon" href="data:," />
+  <!-- Verbatim Fréscopa Atelier fonts, brand tokens, and cards-product CSS from AEMXSC/frescopa26 -->
   <link rel="stylesheet" href="../styles/frescopa-fonts.css" />
+  <link rel="stylesheet" href="../styles/frescopa/brand.css" />
+  <link rel="stylesheet" href="../styles/frescopa/cards-product.css" />
   <link rel="stylesheet" href="../catalogs/eds-blocks/eds-blocks.css" />
   <link rel="stylesheet" href="../catalogs/spectrum/spectrum.css" />
   <link rel="stylesheet" href="../blocks/a2ui-surface/a2ui-surface.css" />
   <style>
-    /* Matches AEMXSC/frescopa26/styles/brand.css, styles.css, header.css, hero.css */
-    :root {
-      --burgundy: oklch(34% 0.093 25deg);
-      --burgundy-deep: oklch(27.5% 0.082 26deg);
-      --terracotta: oklch(60.5% 0.116 44deg);
-      --terracotta-deep: oklch(51.5% 0.108 40deg);
-      --amber: oklch(79% 0.128 74deg);
-      --paper: oklch(97% 0.010 82deg);
-      --paper-2: oklch(94.8% 0.015 78deg);
-      --line: oklch(85.5% 0.018 68deg);
-      --ink: oklch(26.2% 0.021 52deg);
-      --ink-soft: oklch(43% 0.022 52deg);
-      --charcoal: oklch(22.2% 0.016 52deg);
-      --cream: oklch(94.5% 0.016 80deg);
-      --cream-soft: oklch(79.5% 0.021 78deg);
-      --content: 1120px;
-      --gutter: clamp(1.25rem, 0.4rem + 3vw, 3rem);
-      --nav-height: 72px;
-    }
-
     *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
       background-color: var(--paper);
       color: var(--ink);
-      font-family: 'Hanken Grotesk', system-ui, sans-serif;
-      font-size: 1.0625rem;
-      line-height: 1.62;
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      line-height: var(--lh-body);
       -webkit-font-smoothing: antialiased;
     }
 
     .fr-header {
       background-color: var(--charcoal);
-      border-bottom: 1px solid oklch(40% 0.020 55deg);
+      border-bottom: 1px solid var(--line-dark);
       position: sticky;
       top: 0;
       z-index: 20;
@@ -67,30 +50,30 @@
       display: flex;
       align-items: center;
       gap: 24px;
-      font-size: 0.9375rem;
+      font-size: var(--fs-sm);
       font-weight: 500;
     }
 
     .fr-nav-links a { color: var(--cream); text-decoration: none; }
     .fr-nav-links a:hover { color: var(--amber); }
+
     .fr-bag-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       padding: 6px 14px;
-      border-radius: 999px;
-      background: oklch(28.2% 0.020 50deg);
-      border: 1px solid oklch(40% 0.020 55deg);
+      border-radius: var(--r-pill);
+      background: var(--charcoal-2);
+      border: 1px solid var(--line-dark);
       color: var(--cream);
       font-size: 0.875rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Full-bleed Hero — matches frescopa26/blocks/hero/hero.css */
+    /* Full-bleed Hero from frescopa26/blocks/hero/hero.css */
     .fr-hero {
       position: relative;
-      min-height: 500px;
+      min-height: 480px;
       display: flex;
       align-items: center;
       overflow: hidden;
@@ -123,35 +106,41 @@
 
     .fr-eyebrow {
       display: block;
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-size: var(--fs-eyebrow);
+      font-weight: 500;
       text-transform: uppercase;
-      letter-spacing: 0.2em;
-      color: var(--amber);
-      margin-bottom: 14px;
+      letter-spacing: var(--tracking-eyebrow);
+      color: var(--terracotta);
+      margin-bottom: 12px;
     }
+
+    .fr-hero .fr-eyebrow { color: var(--amber); }
 
     .fr-hero h1 {
       margin: 0;
-      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-family: var(--font-display);
       font-size: clamp(2.5rem, 1.6rem + 3.2vw, 4.1rem);
       font-weight: 800;
-      line-height: 1.03;
-      letter-spacing: -0.02em;
+      line-height: var(--lh-tight);
+      letter-spacing: var(--tracking-tight);
       color: var(--cream);
     }
 
     .fr-hero p {
       margin: 18px 0 0;
-      font-size: 1.1rem;
+      font-size: var(--fs-body-lg);
       color: var(--cream-soft);
-      line-height: 1.6;
+      line-height: var(--lh-body);
+    }
+
+    .fr-band-paper2 {
+      background: var(--paper-2);
     }
 
     .fr-section {
       max-width: var(--content);
       margin: 0 auto;
-      padding: 64px var(--gutter);
+      padding: var(--section-y) var(--gutter);
     }
 
     .fr-section-head {
@@ -161,11 +150,11 @@
 
     .fr-section-head h2 {
       margin: 0 0 8px;
-      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
-      font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.5rem);
+      font-family: var(--font-display);
+      font-size: var(--fs-h2);
       font-weight: 700;
-      line-height: 1.15;
-      letter-spacing: -0.02em;
+      line-height: var(--lh-snug);
+      letter-spacing: var(--tracking-tight);
       color: var(--burgundy);
     }
 
@@ -174,42 +163,61 @@
       color: var(--ink-soft);
     }
 
-    .fr-story-band {
-      background: var(--paper-2);
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-    }
-
+    /* Editorial split matching Fréscopa "KIND BY DESIGN" section */
     .fr-story-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 48px;
+      gap: 56px;
       align-items: center;
     }
 
     @media (max-width: 820px) {
-      .fr-story-grid { grid-template-columns: 1fr; }
+      .fr-story-grid { grid-template-columns: 1fr; gap: 32px; }
     }
 
     .fr-story-grid img {
       width: 100%;
-      border-radius: 22px;
+      border-radius: var(--r-xl);
       aspect-ratio: 4 / 3;
       object-fit: cover;
       display: block;
     }
 
     .fr-story-grid h2 {
-      margin: 0 0 12px;
-      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
-      font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
+      margin: 0 0 16px;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+      font-weight: 800;
       color: var(--burgundy);
-      line-height: 1.15;
+      line-height: 1.08;
+      letter-spacing: var(--tracking-tight);
     }
 
     .fr-story-grid p {
       margin: 0;
       color: var(--ink-soft);
+      font-size: var(--fs-body-lg);
+      line-height: var(--lh-body);
+    }
+
+    .fr-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .fr-pill {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line);
+      background: var(--paper-2);
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
     }
 
     .fr-footer {
@@ -238,7 +246,7 @@
       </a>
       <div class="fr-nav-links">
         <a href="#finder">Coffee Finder</a>
-        <a href="#roastery">Our Roastery</a>
+        <a href="#kind-by-design">Our Craft</a>
         <a href="../index.html">Kit Hub</a>
         <a href="./securbank.html">SecurBank</a>
         <a href="./spectrum.html">Spectrum 2</a>
@@ -264,36 +272,41 @@
   </section>
 
   <main>
-    <section class="fr-section" id="finder" aria-label="Coffee and equipment finder">
-      <div class="fr-section-head">
-        <h2>Find your morning ritual</h2>
-        <p>Select how you brew and how many cups you pour each day. Bundle any two items to save 15%.</p>
-      </div>
+    <div class="fr-band-paper2" id="finder">
+      <section class="fr-section" aria-label="Coffee and equipment finder">
+        <div class="fr-section-head">
+          <h2>Find your morning ritual</h2>
+          <p>Select how you brew and how many cups you pour each day. Bundle any two items to save 15%.</p>
+        </div>
 
-      <!-- Inline A2UI Surface Block (authored in DA as an A2UI Surface block table) -->
-      <div class="a2ui-surface">
-        <div><div>Preset</div><div>frescopa</div></div>
-        <div><div>Catalog</div><div>eds-blocks</div></div>
-        <div><div>CMS Source</div><div>../content/frescopa/products.json</div></div>
-        <div><div>CMS Type</div><div>da-sheet</div></div>
-      </div>
-    </section>
-
-    <div class="fr-story-band" id="roastery">
-      <section class="fr-section">
-        <div class="fr-story-grid">
-          <img src="../assets/frescopa/img/cafe.jpg" alt="Fréscopa espresso bar and pastries" loading="lazy" />
-          <div>
-            <span class="fr-eyebrow" style="color: var(--terracotta);">From Origin to Cup</span>
-            <h2>Roasted weekly, shipped within 48 hours.</h2>
-            <p>
-              Every Fréscopa lot is cupped and profiled in small batches for clarity, sweetness, and balance—whether
-              you pull double ristrettos at dawn or steep a cold carafe overnight.
-            </p>
-          </div>
+        <div class="a2ui-surface">
+          <div><div>Preset</div><div>frescopa</div></div>
+          <div><div>Catalog</div><div>eds-blocks</div></div>
+          <div><div>CMS Source</div><div>../content/frescopa/products.json</div></div>
+          <div><div>CMS Type</div><div>da-sheet</div></div>
         </div>
       </section>
     </div>
+
+    <section class="fr-section" id="kind-by-design">
+      <div class="fr-story-grid">
+        <img src="../assets/frescopa/img/bag.jpg" alt="Fréscopa compostable coffee bag" loading="lazy" />
+        <div>
+          <span class="fr-eyebrow">Kind by design</span>
+          <h2>Nothing wasted, right down to the grounds.</h2>
+          <p>
+            The Atelier keeps an eye on your beans and reorders before you run low, in packaging that
+            returns to the earth as easily as it arrived. It even bags the spent grounds, ready for the garden.
+          </p>
+          <div class="fr-pills">
+            <span class="fr-pill">Compostable pods</span>
+            <span class="fr-pill">Plastic-free refills</span>
+            <span class="fr-pill">Reorders itself</span>
+            <span class="fr-pill">Grounds for your garden</span>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="fr-footer">
