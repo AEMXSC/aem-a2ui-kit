@@ -24,6 +24,10 @@ import {
   toAepXdmPreview,
   getSyntheticOptelReport,
 } from '../scripts/a2ui/telemetry.js';
+import {
+  normalizeCommerceProducts,
+  addToCommerceCart,
+} from '../scripts/a2ui/commerce-bridge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -120,7 +124,7 @@ test('interactive userAction: Fréscopa toggle & SecurBank loan recalculation up
     surfaceId: 'frescopa-finder',
     name: 'toggle_sku',
     sourceComponentId: 'product-card-tpl',
-    context: { sku: 'FR-ESP-01' },
+    context: { sku: 'HBEX213' },
   });
   const fDelta = handlePresetAction('frescopa', toggleAction, fSurface);
   fStore.apply(fDelta);
@@ -191,4 +195,39 @@ test('telemetry: emits sampleRUM checkpoints, summarizes metrics, and maps to AA
   const syn = getSyntheticOptelReport('frescopa');
   assert.equal(syn.synthetic, true);
   assert.ok(syn.summary.conversionRate > syn.summary.staticConversionRate);
+});
+
+test('commerce-bridge: normalizes Adobe Commerce Catalog Service GraphQL and calls Cart Drop-in API', async () => {
+  const sampleGql = {
+    data: {
+      products: [
+        {
+          __typename: 'SimpleProductView',
+          sku: 'CSM6001',
+          name: 'The Atelier',
+          urlKey: 'the-atelier',
+          shortDescription: '<p>Flagship bean-to-cup machine.</p>',
+          images: [{ url: 'https://example.com/atelier.jpg', roles: ['image'] }],
+          categories: [{ name: 'Machines', level: 2 }],
+          price: { final: { amount: { value: 2199, currency: 'USD' } } },
+        },
+      ],
+    },
+  };
+
+  const items = normalizeCommerceProducts(sampleGql);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].sku, 'CSM6001');
+  assert.equal(items[0].price, 2199);
+  assert.equal(items[0].category, 'gear');
+  assert.equal(items[0].subtitle, 'Flagship bean-to-cup machine.');
+
+  const added = [];
+  const res = await addToCommerceCart(
+    [{ sku: 'CSM6001', quantity: 1 }, { sku: 'HBEX213', quantity: 2 }],
+    { cartApi: { addProductsToCart: async (payload) => { added.push(...payload); } } },
+  );
+  assert.equal(res.mode, 'adobe-commerce-dropin');
+  assert.equal(res.count, 3);
+  assert.equal(added.length, 2);
 });

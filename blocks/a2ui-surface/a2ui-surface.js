@@ -13,6 +13,7 @@ import {
   buildFrescopaMessages, buildSecurBankMessages, handlePresetAction,
 } from '../../scripts/a2ui/presets.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS, toAepXdmPreview } from '../../scripts/a2ui/telemetry.js';
+import { addToCommerceCart, fetchCommerceProducts } from '../../scripts/a2ui/commerce-bridge.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
 import { createSpectrumWidgets } from '../../catalogs/spectrum/renderer.js';
 
@@ -33,6 +34,8 @@ function readBlockConfig(block) {
     catalog: (config.catalog || block.dataset.catalog || 'eds-blocks').toLowerCase(),
     cmsSource: config['cms-source'] || block.dataset.cmsSource || '',
     cmsType: config['cms-type'] || block.dataset.cmsType || '',
+    commerceEndpoint: config['commerce-endpoint'] || block.dataset.commerceEndpoint || '',
+    commerceSkus: (config.skus || block.dataset.skus || '').split(',').map((s) => s.trim()).filter(Boolean),
     streamUrl: config.stream || block.dataset.stream || '',
     inspector: (config.inspector || block.dataset.inspector || 'true') !== 'false',
   };
@@ -117,7 +120,7 @@ export default async function decorate(block) {
     const lastEvent = recent[0];
     const studioHref = new URL(`tools/a2ui-studio/studio.html?demo=1&preset=${cfg.preset}`, BASE).href;
 
-    drawerPanel.replaceChildren(
+    drawerPanel.replaceChildren(...[
       h(
         'header',
         { className: 'a2ui-s2-drawer-head' },
@@ -170,7 +173,7 @@ export default async function decorate(block) {
           ` ${e.source} → ${e.target}`,
         )),
       ),
-      h('h4', { className: 'a2ui-s2-sec-title' }, 'Governed CMS Data Binding'),
+      h('h4', { className: 'a2ui-s2-sec-title' }, 'Governed CMS / Commerce Binding'),
       h('pre', { className: 'a2ui-s2-pre' }, JSON.stringify({
         source: surface.model.get('/sourceLabel'),
         prefs: surface.model.get('/prefs'),
@@ -182,7 +185,7 @@ export default async function decorate(block) {
         h('summary', {}, 'AA / CJA XDM Event Preview'),
         h('pre', { className: 'a2ui-s2-pre' }, JSON.stringify(toAepXdmPreview(lastEvent), null, 2)),
       ) : null,
-    );
+    ].filter(Boolean));
   }
 
   function showToast(text) {
@@ -192,7 +195,7 @@ export default async function decorate(block) {
     showToast._timer = setTimeout(() => statusBanner.classList.remove('is-visible'), 4200);
   }
 
-  function onAction(envelope, surface) {
+  async function onAction(envelope, surface) {
     const delta = handlePresetAction(cfg.preset, envelope, surface);
     if (delta) {
       lastMessages.push(delta);
@@ -202,7 +205,15 @@ export default async function decorate(block) {
     }
     const name = envelope.userAction.name;
     if (name === 'checkout_bundle') {
-      showToast(`Added bundle ($${surface.model.get('/bundle/total')}) to your bag.`);
+      const selected = (surface.model.get('/recommendations') || []).filter((r) => r.selected);
+      const bagMultiplier = surface.model.get('/prefs/bagMultiplier') || 1;
+      const cartItems = selected.map((item) => ({
+        sku: item.sku,
+        quantity: item.category === 'beans' ? bagMultiplier : 1,
+      }));
+      const res = await addToCommerceCart(cartItems);
+      const total = surface.model.get('/bundle/total');
+      showToast(`Added ${res.count} item(s) ($${total.toLocaleString('en-US')}) to your Fréscopa bag${res.mode === 'adobe-commerce-dropin' ? ' via Adobe Commerce Cart' : ''}.`);
     } else if (name === 'lock_rate') {
       showToast(`Mortgage illustration saved (${surface.model.get('/recommended/monthlyFormatted')}).`);
     }
@@ -227,13 +238,31 @@ export default async function decorate(block) {
     paintInspector(surface);
   }
 
-  const hydrated = await hydrateFromCms({
-    url: cmsUrl,
-    type: cmsType,
-    surfaceId: activeSurfaceId,
-    targetPath: '/cms',
-    telemetry,
-  });
+  let hydrated;
+  if (cfg.preset === 'frescopa' && cfg.commerceEndpoint && cfg.commerceSkus.length) {
+    try {
+      const commerceData = await fetchCommerceProducts({
+        endpoint: cfg.commerceEndpoint,
+        skus: cfg.commerceSkus,
+        telemetry,
+        surfaceId: activeSurfaceId,
+      });
+      hydrated = {
+        data: commerceData,
+        message: { version: '1.0', updateDataModel: { surfaceId: activeSurfaceId, path: '/cms', op: 'replace', value: commerceData } },
+      };
+    } catch {
+      hydrated = await hydrateFromCms({ url: cmsUrl, type: cmsType, surfaceId: activeSurfaceId, targetPath: '/cms', telemetry });
+    }
+  } else {
+    hydrated = await hydrateFromCms({
+      url: cmsUrl,
+      type: cmsType,
+      surfaceId: activeSurfaceId,
+      targetPath: '/cms',
+      telemetry,
+    });
+  }
 
   if (cfg.streamUrl) {
     const resp = await fetch(cfg.streamUrl);

@@ -523,7 +523,7 @@ async function init() {
       optel: renderOptelTab,
     }[state.tab]();
 
-    root.replaceChildren(
+    root.replaceChildren(...[
       h(
         'header',
         { className: 'ew-header' },
@@ -547,7 +547,7 @@ async function init() {
             type: 'button',
             className: `ew-seg ${state.preset === 'frescopa' ? 'is-active' : ''}`,
             onClick: () => loadPreset('frescopa'),
-          }, 'Fréscopa (Commerce)'),
+          }, 'Fréscopa (Retail Commerce)'),
           h('button', {
             type: 'button',
             className: `ew-seg ${state.preset === 'securbank' ? 'is-active' : ''}`,
@@ -575,7 +575,7 @@ async function init() {
         { className: 'ew-tabs', role: 'tablist' },
         [
           ['surface', 'Surface & Agentic'],
-          ['cms', 'CMS Data (DA / CF)'],
+          ['cms', 'CMS & Commerce Data'],
           ['catalog', 'Catalog & Guardrails'],
           ['optel', 'AEM Optel Telemetry'],
         ].map(([id, label]) => h('button', {
@@ -597,7 +597,7 @@ async function init() {
         }, 'Dismiss'),
       ) : null,
       tabContent,
-    );
+    ].filter(Boolean));
   }
 
   await loadPreset(state.preset);

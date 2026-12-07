@@ -73,6 +73,19 @@
 
     .fr-nav-links a { color: var(--cream); text-decoration: none; }
     .fr-nav-links a:hover { color: var(--amber); }
+    .fr-bag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: oklch(28.2% 0.020 50deg);
+      border: 1px solid oklch(40% 0.020 55deg);
+      color: var(--cream);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
 
     /* Full-bleed Hero — matches frescopa26/blocks/hero/hero.css */
     .fr-hero {
@@ -229,6 +242,7 @@
         <a href="../index.html">Kit Hub</a>
         <a href="./securbank.html">SecurBank</a>
         <a href="./spectrum.html">Spectrum 2</a>
+        <span class="fr-bag-pill" id="fr-bag-pill" aria-live="polite">Bag (0)</span>
       </div>
     </nav>
   </header>
@@ -291,6 +305,12 @@
 
   <script type="module">
     import decorate from '../blocks/a2ui-surface/a2ui-surface.js';
+    let bagCount = 0;
+    const bagEl = document.getElementById('fr-bag-pill');
+    window.addEventListener('a2ui:commerce:addToCart', (e) => {
+      bagCount += Number(e.detail?.count || 0);
+      if (bagEl) bagEl.textContent = `Bag (${bagCount})`;
+    });
     decorate(document.querySelector('.a2ui-surface'));
   </script>
 </body>
