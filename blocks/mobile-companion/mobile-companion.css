@@ -248,6 +248,21 @@
   gap: 14px;
 }
 
+.mob-web-surface .a2ui-eds .eds-product-media,
+.mob-surface-mount .a2ui-eds .eds-product-media {
+  aspect-ratio: 4 / 3;
+  max-height: 200px;
+  overflow: hidden;
+}
+
+.mob-web-surface .a2ui-eds .eds-product-media img,
+.mob-surface-mount .a2ui-eds .eds-product-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 /* Understated hardware device frame — zero neon glows or synthetic gradients */
 .mob-device {
   width: 396px;

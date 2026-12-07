@@ -261,11 +261,16 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
     const budgetMatch = String(prompt).match(/\$(\d+)/);
     const budget = budgetMatch ? Number(budgetMatch[1]) : 200;
     const eligible = items.filter((p) => Number(p.price) <= budget);
-    const picks = (eligible.length ? eligible : items).slice(0, 2);
+    const picks = (eligible.length ? eligible : items).slice(0, 2).map((p) => ({
+      ...p,
+      image: resolveAsset(p.image, baseUrl),
+      badge: p.badge || 'GIFT PICK',
+      selected: true,
+      actionLabel: 'Included ✓',
+    }));
     const rawTotal = picks.reduce((s, p) => s + (Number(p.price) || 0), 0);
     const discount = picks.length >= 2 ? Math.round(rawTotal * 0.15) : 0;
     const giftTotal = Math.max(0, rawTotal - discount);
-    const cardIds = picks.map((_, i) => `gift-card-${i}`);
 
     return {
       mode: 'gift',
@@ -277,23 +282,28 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
           updateComponents: {
             surfaceId,
             components: [
-              { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['heading', ...cardIds, 'gift-note', 'gift-cta'] },
+              { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['heading', 'gift-list', 'gift-note', 'gift-cta'] },
               { id: 'heading', type: 'Text', props: { text: `Curated Fréscopa Gift Set · Under $${budget}`, variant: 'h3' } },
-              ...picks.map((p, i) => ({
-                id: `gift-card-${i}`,
+              {
+                id: 'gift-list',
+                type: 'List',
+                props: { items: { '@path': '/gift/picks' }, templateId: 'gift-card', layout: 'grid' },
+              },
+              {
+                id: 'gift-card',
                 type: 'ProductCard',
                 props: {
-                  sku: p.sku,
-                  title: p.title,
-                  subtitle: p.subtitle,
-                  price: p.price,
-                  badge: p.badge || 'GIFT PICK',
-                  image: resolveAsset(p.image, baseUrl),
-                  selected: true,
-                  actionLabel: 'Included ✓',
-                  action: { name: 'quick_reorder', context: { sku: p.sku } },
+                  sku: { '@path': 'sku' },
+                  title: { '@path': 'title' },
+                  subtitle: { '@path': 'subtitle' },
+                  price: { '@path': 'price' },
+                  badge: { '@path': 'badge' },
+                  image: { '@path': 'image' },
+                  selected: { '@path': 'selected' },
+                  actionLabel: { '@path': 'actionLabel' },
+                  action: { name: 'quick_reorder', context: { sku: { '@path': 'sku' } } },
                 },
-              })),
+              },
               {
                 id: 'gift-note',
                 type: 'TextField',
@@ -313,7 +323,7 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
         },
         {
           version: '1.0',
-          updateDataModel: { surfaceId, path: '/gift', value: { note: '', budget, skus: picks.map((p) => p.sku) } },
+          updateDataModel: { surfaceId, path: '/gift', value: { note: '', budget, picks, skus: picks.map((p) => p.sku) } },
         },
       ],
     };
@@ -321,6 +331,13 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
 
   if (mode === 'refill') {
     const bean = items[0] || {};
+    const refillItem = {
+      ...bean,
+      image: resolveAsset(bean.image, baseUrl),
+      badge: 'YOUR USUAL ROAST',
+      selected: true,
+      actionLabel: 'Selected ✓',
+    };
     return {
       mode: 'refill',
       label: '1-Tap Refill',
@@ -331,21 +348,26 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
           updateComponents: {
             surfaceId,
             components: [
-              { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['eyebrow', 'hero-card', 'cadence', 'reorder'] },
+              { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['eyebrow', 'refill-list', 'cadence', 'reorder'] },
               { id: 'eyebrow', type: 'Text', props: { text: '1-Tap Subscriber Refill', variant: 'h3' } },
+              {
+                id: 'refill-list',
+                type: 'List',
+                props: { items: { '@path': '/refill/items' }, templateId: 'hero-card', layout: 'grid' },
+              },
               {
                 id: 'hero-card',
                 type: 'ProductCard',
                 props: {
-                  sku: bean.sku,
-                  title: bean.title,
-                  subtitle: bean.subtitle,
-                  price: bean.price,
-                  badge: 'YOUR USUAL ROAST',
-                  image: resolveAsset(bean.image, baseUrl),
-                  selected: true,
-                  actionLabel: 'Selected ✓',
-                  action: { name: 'quick_reorder', context: { sku: bean.sku } },
+                  sku: { '@path': 'sku' },
+                  title: { '@path': 'title' },
+                  subtitle: { '@path': 'subtitle' },
+                  price: { '@path': 'price' },
+                  badge: { '@path': 'badge' },
+                  image: { '@path': 'image' },
+                  selected: { '@path': 'selected' },
+                  actionLabel: { '@path': 'actionLabel' },
+                  action: { name: 'quick_reorder', context: { sku: { '@path': 'sku' } } },
                 },
               },
               {
@@ -376,7 +398,7 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
         },
         {
           version: '1.0',
-          updateDataModel: { surfaceId, path: '/refill', value: { cadence: '2w' } },
+          updateDataModel: { surfaceId, path: '/refill', value: { cadence: '2w', items: [refillItem] } },
         },
       ],
     };
