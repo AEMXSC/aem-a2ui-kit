@@ -48,6 +48,8 @@
 
 .a2ui-dock-btn:hover { background: #f3f3f3; }
 
+.a2ui-s2-drawer[hidden] { display: none; }
+
 .a2ui-s2-drawer {
   width: min(410px, calc(100vw - 32px));
   max-height: min(74vh, 620px);

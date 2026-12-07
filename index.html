@@ -105,6 +105,7 @@
         <a href="./demos/frescopa.html">Fréscopa</a>
         <a href="./demos/securbank.html">SecurBank</a>
         <a href="./demos/spectrum.html">Spectrum 2</a>
+        <a href="./demos/mobile.html">Mobile</a>
         <a href="./tools/a2ui-studio/studio.html?demo=1">A2UI Studio</a>
         <a href="https://github.com/AEMXSC/aem-a2ui-kit" target="_blank" rel="noopener">GitHub</a>
       </nav>
@@ -126,6 +127,7 @@
           <a class="s2-btn-accent" href="./demos/spectrum.html">Spectrum 2 Demo</a>
           <a class="s2-btn-secondary" href="./demos/frescopa.html">Fréscopa Demo</a>
           <a class="s2-btn-secondary" href="./demos/securbank.html">SecurBank Demo</a>
+          <a class="s2-btn-secondary" href="./demos/mobile.html">Mobile Companion</a>
           <a class="s2-btn-secondary" href="./tools/a2ui-studio/studio.html?demo=1">A2UI Studio</a>
         </div>
       </div>
@@ -280,7 +282,7 @@
           </tr>
           <tr>
             <td><strong>AEM Operational Telemetry</strong></td>
-            <td><code>sampleRUM</code> checkpoints (<code>a2ui:surface</code>, <code>a2ui:action</code>, <code>a2ui:conversion</code>, <code>a2ui:fallback</code>) + cohort holdout + AA/CJA XDM hook</td>
+            <td>Real collector <code>sampleRUM</code> checkpoints (<code>viewblock</code>, <code>click</code>, <code>convert</code>, <code>error</code>) + live <code>bundles.aem.page</code> reader + AA/CJA XDM hook</td>
             <td><code>scripts/a2ui/telemetry.js</code></td>
           </tr>
           <tr>
@@ -290,8 +292,8 @@
           </tr>
           <tr>
             <td><strong>Omnichannel Mobile Companion</strong></td>
-            <td>Pair with <a href="https://github.com/keepthebyte/a2ui-app-editor" target="_blank" rel="noopener"><code>keepthebyte/a2ui-app-editor</code></a> to reuse the same website blocks in native iOS/Android A2UI screens per cohort</td>
-            <td><a href="https://author.aem.live/app/keepthebyte/a2ui-app-editor/tools/app-editor?site=AEMXSC/frescopa26" target="_blank" rel="noopener">Open in EW ↗</a></td>
+            <td>Same A2UI v1.0 streams and verbatim Fréscopa &amp; SecurBank brand tokens rendered inside a live 390px mobile app viewport with instant governed CMS updates</td>
+            <td><a href="./demos/mobile.html">Open Mobile Companion →</a></td>
           </tr>
         </tbody>
       </table>

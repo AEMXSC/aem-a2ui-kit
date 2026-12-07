@@ -1,0 +1,612 @@
+/* Omnichannel Mobile Companion — Adobe Spectrum 2 workspace frame + verbatim Fréscopa & SecurBank mobile viewports */
+
+.mobile-companion-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 410px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  font-family: 'Adobe Clean', adobe-clean, 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@media (max-width: 960px) {
+  .mobile-companion-shell {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .mob-side {
+    width: 100%;
+    max-width: 640px;
+  }
+}
+
+/* Understated hardware device frame — no neon glows or synthetic gradients */
+.mob-device {
+  width: 410px;
+  max-width: 100%;
+  background: #1c1c1e;
+  border-radius: 44px;
+  padding: 10px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  position: sticky;
+  top: 84px;
+}
+
+.mob-viewport {
+  position: relative;
+  width: 100%;
+  height: 784px;
+  border-radius: 35px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.mob-viewport[data-brand='frescopa'] {
+  background: var(--paper-2, oklch(94.8% 0.015 78deg));
+}
+
+.mob-viewport[data-brand='securbank'] {
+  background: #f5f7f8;
+}
+
+/* Status bar */
+.mob-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 22px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-statusbar {
+  background: var(--charcoal, oklch(18.8% 0.017 48deg));
+  color: var(--cream, oklch(94.5% 0.016 80deg));
+}
+
+.mob-viewport[data-brand='securbank'] .mob-statusbar {
+  background: #ffffff;
+  color: #131313;
+}
+
+.mob-notch {
+  width: 84px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0d0d0f;
+}
+
+.mob-status-right {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* Native App Top Bar matching each site verbatim */
+.mob-appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 12px;
+  flex-shrink: 0;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-appbar {
+  background: var(--charcoal, oklch(18.8% 0.017 48deg));
+  border-bottom: 1px solid var(--line-dark, oklch(28% 0.018 48deg));
+}
+
+.mob-viewport[data-brand='securbank'] .mob-appbar {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e1e8;
+}
+
+.mob-appbar img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.mob-bag-btn {
+  appearance: none;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-bag-btn {
+  background: var(--charcoal-2, oklch(24% 0.018 48deg));
+  border: 1px solid var(--line-dark, oklch(34% 0.018 48deg));
+  color: var(--cream, oklch(94.5% 0.016 80deg));
+  font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif);
+}
+
+.mob-viewport[data-brand='securbank'] .mob-member-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e1eff0;
+  color: #026169;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: 'adobe-clean', helvetica, sans-serif;
+}
+
+/* Scrollable App Content */
+.mob-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Brand Hero Banner inside phone */
+.mob-hero {
+  position: relative;
+  height: 148px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+}
+
+.mob-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mob-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 14, 12, 0.18) 0%, rgba(16, 14, 12, 0.78) 100%);
+}
+
+.mob-hero-copy {
+  position: relative;
+  z-index: 1;
+  color: #ffffff;
+}
+
+.mob-hero-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-hero-eyebrow {
+  color: var(--amber, oklch(76% 0.125 68deg));
+  font-family: var(--font-body, 'Hanken Grotesk', sans-serif);
+}
+
+.mob-viewport[data-brand='securbank'] .mob-hero-eyebrow {
+  color: #bfe4e7;
+  font-family: 'adobe-clean', helvetica, sans-serif;
+}
+
+.mob-hero-copy h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-hero-copy h2 {
+  font-family: var(--font-display, 'Schibsted Grotesk', sans-serif);
+}
+
+.mob-viewport[data-brand='securbank'] .mob-hero-copy h2 {
+  font-family: 'adobe-clean', helvetica, sans-serif;
+}
+
+/* A2UI Surface adapted cleanly to 390px viewport */
+.mob-surface-mount {
+  padding: 16px 14px 24px;
+}
+
+.mob-surface-mount .a2ui-eds .eds-row,
+.mob-surface-mount .a2ui-eds .eds-row.eds-cols-2 {
+  grid-template-columns: 1fr !important;
+  gap: 12px;
+}
+
+.mob-surface-mount .a2ui-eds .eds-tabs {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mob-surface-mount .a2ui-eds[data-brand='frescopa'] .eds-tabs {
+  background: transparent;
+  padding: 0;
+}
+
+.mob-surface-mount .a2ui-eds[data-brand='frescopa'] .eds-tab {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 13px;
+  font-size: 13px;
+}
+
+.mob-surface-mount .a2ui-eds .eds-cards-grid,
+.mob-surface-mount .a2ui-eds .cards-product > ul {
+  grid-template-columns: 1fr !important;
+  gap: 14px;
+}
+
+.mob-surface-mount .a2ui-eds .eds-summary-bar,
+.mob-surface-mount .a2ui-eds .eds-bundle-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px;
+}
+
+.mob-surface-mount .a2ui-eds .eds-bundle-right {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mob-surface-mount .a2ui-eds[data-brand='securbank'] {
+  background: #ffffff;
+  border: 1px solid #e2e1e8;
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.mob-toast {
+  margin: 0 14px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e1eff0;
+  color: #023b40;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mob-toast[hidden] { display: none; }
+
+/* Native Bottom Sheet inside phone for Fréscopa Bag */
+.mob-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 16, 14, 0.45);
+  z-index: 25;
+  display: flex;
+  align-items: flex-end;
+}
+
+.mob-sheet-backdrop[hidden] { display: none; }
+
+.mob-sheet {
+  width: 100%;
+  max-height: 76%;
+  overflow-y: auto;
+  background: var(--paper, oklch(97% 0.010 82deg));
+  color: var(--ink, oklch(26.2% 0.021 52deg));
+  border-radius: 20px 20px 0 0;
+  padding: 14px 16px 20px;
+  font-family: var(--font-body, 'Hanken Grotesk', sans-serif);
+}
+
+.mob-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line, oklch(80% 0.015 68deg));
+  margin: 0 auto 12px;
+}
+
+.mob-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mob-sheet-head strong {
+  font-family: var(--font-display, 'Schibsted Grotesk', sans-serif);
+  font-size: 16px;
+  color: var(--burgundy, oklch(34% 0.093 25deg));
+}
+
+.mob-sheet-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-soft, oklch(43% 0.022 52deg));
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.mob-sheet-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mob-sheet-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line, oklch(86% 0.015 68deg));
+  font-size: 13px;
+}
+
+.mob-sheet-list li span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-soft, oklch(43% 0.022 52deg));
+}
+
+.mob-sheet-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.mob-sheet-total {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
+.mob-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mob-sheet-clear {
+  appearance: none;
+  border: 1px solid var(--line, oklch(82% 0.015 68deg));
+  background: transparent;
+  color: var(--ink, oklch(26.2% 0.021 52deg));
+  border-radius: 999px;
+  height: 38px;
+  font: 600 13px/1 inherit;
+  cursor: pointer;
+}
+
+.mob-sheet-checkout {
+  appearance: none;
+  border: 0;
+  background: var(--terracotta, oklch(60.5% 0.116 44deg));
+  color: var(--cream, oklch(94.5% 0.016 80deg));
+  border-radius: 999px;
+  height: 38px;
+  font: 700 13px/1 inherit;
+  cursor: pointer;
+}
+
+/* Native Bottom Tab Bar */
+.mob-tabbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 8px 8px 14px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-tabbar {
+  background: var(--charcoal, oklch(18.8% 0.017 48deg));
+  border-top: 1px solid var(--line-dark, oklch(28% 0.018 48deg));
+}
+
+.mob-viewport[data-brand='securbank'] .mob-tabbar {
+  background: #ffffff;
+  border-top: 1px solid #e2e1e8;
+}
+
+.mob-tabbar button {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  font: 600 11.5px/1.2 inherit;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-tabbar button {
+  color: var(--cream-soft, oklch(82% 0.014 78deg));
+}
+
+.mob-viewport[data-brand='frescopa'] .mob-tabbar button.is-active {
+  color: var(--amber, oklch(76% 0.125 68deg));
+}
+
+.mob-viewport[data-brand='securbank'] .mob-tabbar button {
+  color: #595959;
+}
+
+.mob-viewport[data-brand='securbank'] .mob-tabbar button.is-active {
+  color: #026169;
+  font-weight: 700;
+}
+
+/* Right Column: Adobe Spectrum 2 Companion Inspector */
+.mob-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mob-card {
+  background: #ffffff;
+  border: 1px solid #e1e1e1;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.mob-card h3 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #505050;
+}
+
+.mob-card p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #505050;
+  line-height: 1.5;
+}
+
+.mob-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.mob-row:last-child { margin-bottom: 0; }
+
+.mob-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #505050;
+  margin-right: 4px;
+}
+
+.mob-seg {
+  appearance: none;
+  margin: 0;
+  border: 1px solid #d5d5d5;
+  background: #ffffff;
+  color: #292929;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font: 600 12.5px/1 inherit;
+  cursor: pointer;
+}
+
+.mob-seg:hover { background: #f3f3f3; }
+
+.mob-seg.is-active {
+  background: #131313;
+  border-color: #131313;
+  color: #ffffff;
+}
+
+.mob-input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  font: 600 14px/1 inherit;
+  color: #131313;
+  width: 120px;
+}
+
+.mob-btn-accent {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: #3b63fb;
+  color: #ffffff;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font: 700 13px/1 inherit;
+  cursor: pointer;
+}
+
+.mob-btn-accent:hover { background: #274dea; }
+
+.mob-btn-sec {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d5d5d5;
+  background: #ffffff;
+  color: #292929;
+  font: 600 12.5px/1 inherit;
+  text-decoration: none;
+}
+
+.mob-btn-sec:hover { background: #f3f3f3; }
+
+.mob-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mob-kpi {
+  background: #f8f8f8;
+  border: 1px solid #e9e9e9;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.mob-kpi-label {
+  display: block;
+  font-size: 11px;
+  color: #505050;
+}
+
+.mob-kpi-val {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  color: #131313;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mob-pre {
+  margin: 10px 0 0;
+  padding: 12px;
+  background: #f8f8f8;
+  border: 1px solid #e1e1e1;
+  border-radius: 10px;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #292929;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mob-summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #131313;
+}

@@ -19,6 +19,7 @@ export default function decorate(block) {
           <a href="/">Kit Hub</a>
           <a href="/securbank">SecurBank</a>
           <a href="/spectrum">Spectrum 2</a>
+          <a href="/mobile">Mobile</a>
           <button type="button" class="fr-bag-pill" id="fr-bag-pill" aria-expanded="false" aria-controls="fr-mini-cart">Bag (0)</button>
         </div>
       </nav>
@@ -101,6 +102,7 @@ export default function decorate(block) {
           <a href="/">Kit Hub</a>
           <a href="/frescopa">Fréscopa</a>
           <a href="/spectrum">Spectrum 2</a>
+          <a href="/mobile">Mobile</a>
         </div>
         <a class="sb-login" href="/tools/a2ui-studio/studio.html?demo=1&preset=securbank">Log in</a>
       </nav>`;
@@ -124,6 +126,7 @@ export default function decorate(block) {
         <a href="/frescopa">Fréscopa</a>
         <a href="/securbank">SecurBank</a>
         <a href="/spectrum">Spectrum 2</a>
+        <a href="/mobile">Mobile</a>
         <a href="/tools/a2ui-studio/studio.html?demo=1">A2UI Studio</a>
         <a href="https://github.com/AEMXSC/aem-a2ui-kit" target="_blank" rel="noopener">GitHub</a>
       </div>

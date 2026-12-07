@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Omnichannel Mobile Companion · AEM A2UI Starter Kit</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../styles/adobe-clean.css" />
+  <link rel="stylesheet" href="../styles/frescopa-fonts.css" />
+  <link rel="stylesheet" href="../styles/frescopa/brand.css" />
+  <link rel="stylesheet" href="../styles/frescopa/cards-product.css" />
+  <link rel="stylesheet" href="../catalogs/eds-blocks/eds-blocks.css" />
+  <link rel="stylesheet" href="../blocks/header/header.css" />
+  <link rel="stylesheet" href="../blocks/mobile-companion/mobile-companion.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f8f8f8;
+      color: #292929;
+      font-family: 'Adobe Clean', adobe-clean, 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .page-head {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 24px 20px;
+    }
+    .page-head h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #131313;
+    }
+    .page-head p {
+      margin: 0;
+      max-width: 680px;
+      color: #505050;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .page-main {
+      padding: 8px 24px 64px;
+    }
+  </style>
+</head>
+<body data-brand="spectrum">
+  <header><div class="header block"></div></header>
+  <section class="page-head">
+    <h1>Omnichannel Mobile Companion</h1>
+    <p>
+      The exact same A2UI v1.0 JSONL stream and governed AEM content rendered in Fréscopa and SecurBank mobile viewports — with live catalog updates requiring zero app store release.
+    </p>
+  </section>
+  <main class="page-main">
+    <div class="mobile-companion"></div>
+  </main>
+  <script type="module">
+    import decorateHeader from '../blocks/header/header.js';
+    import decorateMobile from '../blocks/mobile-companion/mobile-companion.js';
+    decorateHeader(document.querySelector('.header'));
+    decorateMobile(document.querySelector('.mobile-companion'));
+  </script>
+</body>
+</html>
