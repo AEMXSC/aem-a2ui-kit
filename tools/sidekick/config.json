@@ -1,0 +1,21 @@
+{
+  "project": "AEM A2UI Starter Kit",
+  "editUrlLabel": "Experience Workspace",
+  "plugins": [
+    {
+      "id": "ew-canvas",
+      "title": "Edit in EW",
+      "environments": ["dev", "preview", "live"],
+      "url": "https://author.aem.live/canvas#/aemxsc/aem-a2ui-kit",
+      "passReferrer": true
+    },
+    {
+      "id": "a2ui-studio",
+      "title": "A2UI Studio",
+      "environments": ["dev", "preview", "live"],
+      "url": "https://main--aem-a2ui-kit--aemxsc.aem.page/tools/a2ui-studio/studio.html?demo=1",
+      "isPalette": true,
+      "paletteRect": "top: 50px; right: 20px; width: 460px; height: calc(100vh - 80px);"
+    }
+  ]
+}
