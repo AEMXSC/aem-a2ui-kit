@@ -9,11 +9,13 @@
  */
 import { createSurfaceStore, parseJsonl } from '../../scripts/a2ui/protocol.js';
 import { renderSurface, h } from '../../scripts/a2ui/render-engine.js';
-import { hydrateFromCms } from '../../scripts/a2ui/cms-hydrator.js';
+import { hydrateFromCms, hydrateFromPlainHtml } from '../../scripts/a2ui/cms-hydrator.js';
 import {
+  COHORTS,
   buildFrescopaMessages,
   buildSecurBankMessages,
   buildGuardrailTestMessage,
+  getCohortPrefs,
   handlePresetAction,
 } from '../../scripts/a2ui/presets.js';
 import {
@@ -45,10 +47,11 @@ async function connectWorkspaceSdk() {
   }
 }
 
-function buildDaBlockHtml({ preset, catalog, cmsSource, cmsType, streamPath }) {
+function buildDaBlockHtml({ preset, catalog, cohort, cmsSource, cmsType, streamPath }) {
   const rows = [
     ['Preset', preset],
     ['Catalog', catalog],
+    ['Cohort', cohort || 'everyone'],
     ['CMS Source', cmsSource],
     ['CMS Type', cmsType],
   ];
@@ -95,11 +98,18 @@ async function init() {
   const state = {
     preset: (params.get('preset') || 'frescopa').toLowerCase() === 'securbank' ? 'securbank' : 'frescopa',
     catalog: (params.get('catalog') || 'spectrum').toLowerCase() === 'eds-blocks' ? 'eds-blocks' : 'spectrum',
+    cohort: params.get('cohort') || 'everyone',
     tab: 'surface', // surface | cms | catalog | optel
     optelMode: 'synthetic', // live | synthetic
     cmsData: null,
     cmsSource: '',
     cmsType: '',
+    liveEds: {
+      org: context.org || 'aemxsc',
+      site: context.site === 'aem-a2ui-kit' ? 'frescopa26' : (context.site || 'frescopa26'),
+      path: embedded && context.path ? context.path : '/index',
+      blockName: 'cards-product',
+    },
     surfaceId: 'frescopa-finder',
     jsonlText: '',
     lastIssues: [],
@@ -120,8 +130,9 @@ async function init() {
     return state.catalog === 'spectrum' ? spectrumCatalog : edsCatalog;
   }
 
-  async function loadPreset(presetName) {
+  async function loadPreset(presetName, cohortId = 'everyone') {
     state.preset = presetName;
+    state.cohort = cohortId;
     state.lastIssues = [];
     telemetry = createOptelTelemetry({ brand: presetName, catalogId: activeCatalogObj().catalogId });
 
@@ -139,9 +150,10 @@ async function init() {
     });
 
     state.cmsData = hydrated.data;
+    const cohortPrefs = getCohortPrefs(presetName, state.cohort);
     const msgs = isBank
-      ? buildSecurBankMessages(hydrated.data, {}, activeCatalogObj().catalogId)
-      : buildFrescopaMessages(hydrated.data, {}, activeCatalogObj().catalogId);
+      ? buildSecurBankMessages(hydrated.data, cohortPrefs, activeCatalogObj().catalogId)
+      : buildFrescopaMessages(hydrated.data, cohortPrefs, activeCatalogObj().catalogId);
 
     store.clear();
     store.applyMany(msgs);
@@ -153,6 +165,49 @@ async function init() {
       pagePath: context.path,
     });
     render();
+  }
+
+  function switchCohort(cohortId) {
+    state.cohort = cohortId;
+    const isBank = state.preset === 'securbank';
+    const cohortPrefs = getCohortPrefs(state.preset, cohortId);
+    const msgs = isBank
+      ? buildSecurBankMessages(state.cmsData, cohortPrefs, activeCatalogObj().catalogId)
+      : buildFrescopaMessages(state.cmsData, cohortPrefs, activeCatalogObj().catalogId);
+    store.applyMany(msgs);
+    state.jsonlText = msgs.map((m) => JSON.stringify(m)).join('\n');
+    render();
+  }
+
+  async function pullLiveEdsPage() {
+    const { org, site, path, blockName } = state.liveEds;
+    try {
+      const hydrated = await hydrateFromPlainHtml({
+        org,
+        site,
+        path,
+        blockName,
+        surfaceId: state.surfaceId,
+        targetPath: '/cms',
+        telemetry,
+      });
+      if (!hydrated.data.items.length) {
+        notify('warn', `Loaded ${hydrated.data.source}, but no matching "${blockName}" block rows were found.`);
+        return;
+      }
+      state.cmsData = hydrated.data;
+      state.cmsSource = hydrated.data.source;
+      state.cmsType = 'plain-html';
+      const msgs = buildFrescopaMessages(hydrated.data, getCohortPrefs('frescopa', state.cohort), activeCatalogObj().catalogId);
+      state.preset = 'frescopa';
+      store.clear();
+      store.applyMany(msgs);
+      state.jsonlText = msgs.map((m) => JSON.stringify(m)).join('\n');
+      state.tab = 'surface';
+      notify('success', `Hydrated ${hydrated.data.items.length} live EDS items from ${hydrated.data.source}.`);
+    } catch (err) {
+      notify('warn', `Live .plain.html fetch failed: ${err.message}`);
+    }
   }
 
   function onSurfaceAction(envelope, surface) {
@@ -215,9 +270,10 @@ async function init() {
     const html = buildDaBlockHtml({
       preset: state.preset,
       catalog: state.catalog === 'spectrum' ? 'eds-blocks' : state.catalog,
+      cohort: state.cohort,
       cmsSource: state.cmsSource,
       cmsType: state.cmsType,
-      streamPath: `/a2ui/surfaces/${state.surfaceId}.jsonl`,
+      streamPath: `/a2ui/surfaces/${state.surfaceId}-${state.cohort}.jsonl`,
     });
     if (typeof actions.sendHTML === 'function') {
       actions.sendHTML(html);
@@ -351,6 +407,28 @@ async function init() {
     return h(
       'div',
       { className: 'ew-body' },
+      h(
+        'div',
+        { className: 'ew-panel' },
+        h('h3', {}, 'Hydrate Live EDS Page Block (.plain.html via preview.da.live)'),
+        h(
+          'div',
+          { className: 'ew-input-row' },
+          h('label', { className: 'ew-input-field' }, 'Org', h('input', {
+            type: 'text', value: state.liveEds.org, onInput: (e) => { state.liveEds.org = e.target.value.trim(); },
+          })),
+          h('label', { className: 'ew-input-field' }, 'Site', h('input', {
+            type: 'text', value: state.liveEds.site, onInput: (e) => { state.liveEds.site = e.target.value.trim(); },
+          })),
+          h('label', { className: 'ew-input-field' }, 'Page path', h('input', {
+            type: 'text', value: state.liveEds.path, onInput: (e) => { state.liveEds.path = e.target.value.trim(); },
+          })),
+          h('label', { className: 'ew-input-field' }, 'Block class', h('input', {
+            type: 'text', value: state.liveEds.blockName, onInput: (e) => { state.liveEds.blockName = e.target.value.trim(); },
+          })),
+          h('button', { type: 'button', className: 'ew-btn ew-btn-accent', onClick: pullLiveEdsPage }, 'Pull Live .plain.html'),
+        ),
+      ),
       h(
         'div',
         { className: 'ew-panel' },
@@ -553,6 +631,16 @@ async function init() {
             className: `ew-seg ${state.preset === 'securbank' ? 'is-active' : ''}`,
             onClick: () => loadPreset('securbank'),
           }, 'SecurBank (FSI)'),
+        ),
+        h(
+          'div',
+          { className: 'ew-seg-group' },
+          h('span', { className: 'ew-seg-label' }, 'Cohort:'),
+          (COHORTS[state.preset] || []).map((c) => h('button', {
+            type: 'button',
+            className: `ew-seg ${state.cohort === c.id ? 'is-active' : ''}`,
+            onClick: () => switchCohort(c.id),
+          }, c.label)),
         ),
         h(
           'div',

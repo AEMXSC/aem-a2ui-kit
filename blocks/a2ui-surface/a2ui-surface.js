@@ -10,7 +10,11 @@ import { createSurfaceStore, parseJsonl } from '../../scripts/a2ui/protocol.js';
 import { renderSurface, h } from '../../scripts/a2ui/render-engine.js';
 import { hydrateFromCms } from '../../scripts/a2ui/cms-hydrator.js';
 import {
-  buildFrescopaMessages, buildSecurBankMessages, handlePresetAction,
+  COHORTS,
+  buildFrescopaMessages,
+  buildSecurBankMessages,
+  getCohortPrefs,
+  handlePresetAction,
 } from '../../scripts/a2ui/presets.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS, toAepXdmPreview } from '../../scripts/a2ui/telemetry.js';
 import { addToCommerceCart, fetchCommerceProducts } from '../../scripts/a2ui/commerce-bridge.js';
@@ -29,11 +33,14 @@ function readBlockConfig(block) {
       if (key) config[key] = val;
     }
   }
+  const urlParams = new URLSearchParams(window.location.search);
   return {
     preset: (config.preset || block.dataset.preset || 'frescopa').toLowerCase(),
     catalog: (config.catalog || block.dataset.catalog || 'eds-blocks').toLowerCase(),
+    cohort: (urlParams.get('cohort') || config.cohort || block.dataset.cohort || window.hlx?.cohort || 'everyone').toLowerCase(),
     cmsSource: config['cms-source'] || block.dataset.cmsSource || '',
     cmsType: config['cms-type'] || block.dataset.cmsType || '',
+    blockName: config.block || block.dataset.block || '',
     commerceEndpoint: config['commerce-endpoint'] || block.dataset.commerceEndpoint || '',
     commerceSkus: (config.skus || block.dataset.skus || '').split(',').map((s) => s.trim()).filter(Boolean),
     streamUrl: config.stream || block.dataset.stream || '',
@@ -108,7 +115,27 @@ export default async function decorate(block) {
   }
 
   let activeSurfaceId = cfg.preset === 'securbank' ? 'securbank-quote' : 'frescopa-finder';
+  let activeCohort = cfg.cohort;
   let lastMessages = [];
+  let hydratedData = null;
+
+  function applyCohort(cohortId) {
+    activeCohort = cohortId;
+    if (!hydratedData) return;
+    const catalogId = activeCatalogKind === 'spectrum' ? spectrumCatalog.catalogId : edsCatalog.catalogId;
+    const prefs = getCohortPrefs(cfg.preset, activeCohort);
+    const msgs = cfg.preset === 'securbank'
+      ? buildSecurBankMessages(hydratedData, prefs, catalogId)
+      : buildFrescopaMessages(hydratedData, prefs, catalogId);
+    lastMessages = msgs;
+    store.applyMany(msgs);
+    telemetry.record(OPTEL_CHECKPOINTS.USER_ACTION, {
+      surfaceId: activeSurfaceId,
+      source: 'cohort:switch',
+      target: `cohort:${activeCohort}`,
+    });
+    paint();
+  }
 
   function paintInspector(surface) {
     if (!cfg.inspector || !dockBtn || !drawerPanel || !surface) return;
@@ -153,6 +180,16 @@ export default async function decorate(block) {
           },
         }, activeCatalogKind === 'eds-blocks' ? 'Switch Renderer → Spectrum 2' : 'Switch Renderer → Brand EDS'),
         h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open EW Studio'),
+      ),
+      h('h4', { className: 'a2ui-s2-sec-title' }, 'Visitor Cohort (Optel Holdout Ready)'),
+      h(
+        'div',
+        { className: 'a2ui-s2-drawer-actions' },
+        (COHORTS[cfg.preset] || []).map((c) => h('button', {
+          type: 'button',
+          className: c.id === activeCohort ? 'a2ui-s2-btn-accent' : 'a2ui-s2-btn-sec',
+          onClick: () => applyCohort(c.id),
+        }, c.label)),
       ),
       h(
         'div',
@@ -258,11 +295,13 @@ export default async function decorate(block) {
     hydrated = await hydrateFromCms({
       url: cmsUrl,
       type: cmsType,
+      blockName: cfg.blockName,
       surfaceId: activeSurfaceId,
       targetPath: '/cms',
       telemetry,
     });
   }
+  hydratedData = hydrated.data;
 
   if (cfg.streamUrl) {
     const resp = await fetch(cfg.streamUrl);
@@ -273,9 +312,10 @@ export default async function decorate(block) {
     activeSurfaceId = store.list()[0]?.surfaceId || activeSurfaceId;
   } else {
     const catalogId = activeCatalogKind === 'spectrum' ? spectrumCatalog.catalogId : edsCatalog.catalogId;
+    const cohortPrefs = getCohortPrefs(cfg.preset, activeCohort);
     const msgs = cfg.preset === 'securbank'
-      ? buildSecurBankMessages(hydrated.data, {}, catalogId)
-      : buildFrescopaMessages(hydrated.data, {}, catalogId);
+      ? buildSecurBankMessages(hydrated.data, cohortPrefs, catalogId)
+      : buildFrescopaMessages(hydrated.data, cohortPrefs, catalogId);
     lastMessages = msgs;
     store.applyMany(msgs);
   }

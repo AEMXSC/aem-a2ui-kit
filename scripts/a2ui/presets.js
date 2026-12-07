@@ -15,7 +15,29 @@ function resolveAssetUrl(src) {
   return new URL(src, KIT_BASE).href;
 }
 
+export const COHORTS = {
+  frescopa: [
+    { id: 'everyone', label: 'Everyone (Default)', rule: 'All visitors', prefs: { brew: 'espresso', cups: 3 } },
+    { id: 'new-visitor', label: 'New Visitor', rule: 'First visit · starter bundle', prefs: { brew: 'espresso', cups: 2 } },
+    { id: 'returning-member', label: 'Returning Member', rule: 'Repeat buyer · 2× roast refill', prefs: { brew: 'pourover', cups: 5 } },
+    { id: 'pour-over', label: 'Pour-Over Enthusiast', rule: 'Brew-guide arrival', prefs: { brew: 'pourover', cups: 3 } },
+  ],
+  securbank: [
+    { id: 'everyone', label: 'Everyone (Default)', rule: 'All visitors', prefs: { goal: 'purchase', homePrice: 550000, downPercent: 20 } },
+    { id: 'first-time-buyer', label: 'First-Time Buyer', rule: 'Search: first home · 5% down', prefs: { goal: 'purchase', homePrice: 425000, downPercent: 5 } },
+    { id: 'refinance-saver', label: 'Refinance Saver', rule: 'Existing homeowner · 15-yr focus', prefs: { goal: 'refinance', homePrice: 650000, downPercent: 30 } },
+    { id: 'move-up-buyer', label: 'Move-Up Buyer', rule: 'High-equity upgrade', prefs: { goal: 'purchase', homePrice: 875000, downPercent: 25 } },
+  ],
+};
+
+export function getCohortPrefs(preset, cohortId) {
+  const list = COHORTS[preset] || [];
+  const match = list.find((c) => c.id === cohortId) || list[0];
+  return match ? { cohort: match.id, ...match.prefs } : { cohort: 'everyone' };
+}
+
 function computeFrescopaModel(cmsItems, prefs = {}) {
+  const cohort = prefs.cohort || 'everyone';
   const brew = prefs.brew || 'espresso';
   const cups = Number(prefs.cups ?? 3);
   const selectedSkus = Array.isArray(prefs.selectedSkus) ? prefs.selectedSkus : null;
@@ -53,7 +75,8 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
 
   return {
     brand: 'frescopa',
-    prefs: { brew, cups, bagMultiplier },
+    cohort,
+    prefs: { cohort, brew, cups, bagMultiplier },
     recommendations,
     bundle: {
       count: selectedItems.length,
@@ -70,7 +93,9 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
 
 export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:catalog:eds-blocks:v1') {
   const cmsItems = cmsData?.items || [];
-  const state = computeFrescopaModel(cmsItems, prefs);
+  const mergedPrefs = prefs.cohort ? { ...getCohortPrefs('frescopa', prefs.cohort), ...prefs } : prefs;
+  const state = computeFrescopaModel(cmsItems, mergedPrefs);
+  if (cmsData?.source) state.sourceLabel = cmsData.source;
 
   return [
     {
@@ -79,7 +104,7 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
         surfaceId: 'frescopa-finder',
         catalogId,
         rootId: 'root',
-        metadata: { brand: 'frescopa', vertical: 'commerce' },
+        metadata: { brand: 'frescopa', vertical: 'commerce', cohort: state.cohort },
       },
     },
     {
@@ -187,6 +212,7 @@ function fmtUsd(n) {
 
 function computeSecurBankModel(cmsData, prefs = {}) {
   const items = cmsData?.items || [];
+  const cohort = prefs.cohort || 'everyone';
   const goal = prefs.goal || 'purchase';
   const homePrice = Number(prefs.homePrice ?? 550000);
   const downPercent = Number(prefs.downPercent ?? 20);
@@ -202,7 +228,8 @@ function computeSecurBankModel(cmsData, prefs = {}) {
 
   return {
     brand: 'securbank',
-    prefs: { goal, homePrice, downPercent, principal },
+    cohort,
+    prefs: { cohort, goal, homePrice, downPercent, principal },
     recommended: {
       headline: recommended?.name || '30-Year Fixed Advantage',
       badge: `${Number(recommended?.apr || 0).toFixed(3)}% APR`,
@@ -237,7 +264,8 @@ function computeSecurBankModel(cmsData, prefs = {}) {
  * dashed result rows, full-width Confident Teal CTA, and subtle legal note.
  */
 export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem:catalog:eds-blocks:v1') {
-  const state = computeSecurBankModel(cmsData, prefs);
+  const mergedPrefs = prefs.cohort ? { ...getCohortPrefs('securbank', prefs.cohort), ...prefs } : prefs;
+  const state = computeSecurBankModel(cmsData, mergedPrefs);
 
   return [
     {
@@ -246,7 +274,7 @@ export function buildSecurBankMessages(cmsData, prefs = {}, catalogId = 'urn:aem
         surfaceId: 'securbank-quote',
         catalogId,
         rootId: 'root',
-        metadata: { brand: 'securbank', vertical: 'fsi' },
+        metadata: { brand: 'securbank', vertical: 'fsi', cohort: state.cohort },
       },
     },
     {

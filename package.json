@@ -2,6 +2,9 @@
   "name": "@aemxsc/aem-a2ui-kit",
   "version": "0.1.0",
   "type": "module",
+  "bin": {
+    "aem-a2ui-kit": "./bin/install.mjs"
+  },
   "description": "Production starter kit for Google A2UI (v0.9/v1.0) on AEM Edge Delivery Services, Experience Workspace, Adobe Spectrum 2, and AEM Operational Telemetry (Optel).",
   "license": "Apache-2.0",
   "scripts": {

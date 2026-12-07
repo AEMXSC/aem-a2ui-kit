@@ -11,13 +11,20 @@ import {
   createSurfaceStore, parseJsonl, buildUserAction,
 } from '../scripts/a2ui/protocol.js';
 import { validateSurface, sanitizeUrl } from '../scripts/a2ui/guardrails.js';
-import { normalizeDaSheet, normalizeContentFragments } from '../scripts/a2ui/cms-hydrator.js';
 import {
+  normalizeDaSheet,
+  normalizeContentFragments,
+  parsePlainHtmlBlocks,
+} from '../scripts/a2ui/cms-hydrator.js';
+import {
+  COHORTS,
   buildFrescopaMessages,
   buildSecurBankMessages,
   buildGuardrailTestMessage,
+  getCohortPrefs,
   handlePresetAction,
 } from '../scripts/a2ui/presets.js';
+import { installIntoSite } from '../bin/install.mjs';
 import {
   createOptelTelemetry,
   OPTEL_CHECKPOINTS,
@@ -230,4 +237,51 @@ test('commerce-bridge: normalizes Adobe Commerce Catalog Service GraphQL and cal
   assert.equal(res.mode, 'adobe-commerce-dropin');
   assert.equal(res.count, 3);
   assert.equal(added.length, 2);
+});
+
+test('plain-html hydrator + cohorts + installer dry-run', async () => {
+  const samplePlainHtml = `
+    <div>
+      <div class="cards-product">
+        <div>
+          <div><picture><img src="/media/house-pour.jpg" alt="The house pour"></picture></div>
+          <div>
+            <h3>The house pour</h3>
+            <p>Our everyday blend, coaxed a little rounder for the season.</p>
+            <p>$14</p>
+          </div>
+        </div>
+        <div>
+          <div><picture><img src="/media/atelier.jpg" alt="The Atelier"></picture></div>
+          <div>
+            <h3>The Atelier</h3>
+            <p>Flagship bean-to-cup espresso machine.</p>
+            <p>$2,199</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const items = parsePlainHtmlBlocks(samplePlainHtml, {
+    blockName: 'cards-product',
+    origin: 'https://main--frescopa26--aemxsc.preview.da.live',
+  });
+  assert.equal(items.length, 2);
+  assert.equal(items[0].title, 'The house pour');
+  assert.equal(items[0].price, 14);
+  assert.equal(items[1].price, 2199);
+  assert.equal(items[1].category, 'gear');
+
+  // Cohorts resolve distinct defaults for both verticals
+  assert.equal(COHORTS.frescopa.length, 4);
+  assert.equal(getCohortPrefs('frescopa', 'returning-member').cups, 5);
+  assert.equal(getCohortPrefs('securbank', 'refinance-saver').goal, 'refinance');
+  assert.equal(getCohortPrefs('securbank', 'first-time-buyer').downPercent, 5);
+
+  // Installer dry-run lists all portable kit files without modifying target
+  const dry = await installIntoSite(ROOT, { dryRun: true });
+  assert.equal(dry.dryRun, true);
+  assert.ok(dry.files.some((f) => f.replace(/\\/g, '/') === 'blocks/a2ui-surface/a2ui-surface.js'));
+  assert.ok(dry.files.some((f) => f.replace(/\\/g, '/') === 'skills/a2ui-surface/SKILL.md'));
 });

@@ -626,8 +626,18 @@
           </tr>
           <tr>
             <td><strong>AEM Operational Telemetry</strong></td>
-            <td><code>sampleRUM</code> checkpoints (<code>a2ui:surface</code>, <code>a2ui:action</code>, <code>a2ui:conversion</code>, <code>a2ui:fallback</code>) + AA/CJA XDM hook</td>
+            <td><code>sampleRUM</code> checkpoints (<code>a2ui:surface</code>, <code>a2ui:action</code>, <code>a2ui:conversion</code>, <code>a2ui:fallback</code>) + cohort holdout + AA/CJA XDM hook</td>
             <td><code>scripts/a2ui/telemetry.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>EDS Site Installer &amp; Live .plain.html</strong></td>
+            <td>One-command EDS installer (<code>npx github:AEMXSC/aem-a2ui-kit install</code>) + live <code>preview.da.live/*.plain.html</code> block hydration</td>
+            <td><code>bin/install.mjs</code> · <code>scripts/a2ui/cms-hydrator.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>Omnichannel Mobile Companion</strong></td>
+            <td>Pair with <a href="https://github.com/keepthebyte/a2ui-app-editor" target="_blank" rel="noopener"><code>keepthebyte/a2ui-app-editor</code></a> to reuse the same DA website blocks in native iOS/Android A2UI screens per cohort</td>
+            <td><a href="https://da.live/app/keepthebyte/a2ui-app-editor/tools/app-editor?site=AEMXSC/frescopa26" target="_blank" rel="noopener">Open in EW ↗</a></td>
           </tr>
         </tbody>
       </table>

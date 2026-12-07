@@ -37,6 +37,16 @@ Open:
 - SecurBank FSI Hybrid Demo: `http://127.0.0.1:4173/demos/securbank.html`
 - Experience Workspace A2UI Studio (`?demo=1`): `http://127.0.0.1:4173/tools/a2ui-studio/studio.html?demo=1`
 
+## Install into any AEM EDS site (e.g. `AEMXSC/frescopa26`)
+
+```bash
+# Preview what will be copied first
+npx github:AEMXSC/aem-a2ui-kit install --dry-run
+
+# Install blocks/a2ui-surface, scripts/a2ui, catalogs, and skills/a2ui-surface
+npx github:AEMXSC/aem-a2ui-kit install
+```
+
 ## Add to Experience Workspace (DA)
 
 1. **Panel (`library` sheet in DA config):**
@@ -44,14 +54,20 @@ Open:
    - Path: `https://aemxsc.github.io/aem-a2ui-kit/tools/a2ui-studio/studio.html` (or `https://main--aem-a2ui-kit--aemxsc.aem.page/tools/a2ui-studio/studio.html` once AEM Code Sync is connected; append `?demo=1` for zero-config demos)
 2. **Built-in Agentic Chat Skill:**
    - Open `https://da.live/apps/skills#/{org}/{site}` and paste `skills/a2ui-surface/SKILL.md` (or upload to `/.da/skills/a2ui-surface.md` and approve in the `skills` sheet).
-3. **Author an inline A2UI island on any DA page:**
+3. **Author an inline A2UI island on any DA page (supports DA sheets, Content Fragments, Adobe Commerce Catalog Service, or live `.plain.html` blocks + Cohorts):**
 
 | A2UI Surface | |
 | --- | --- |
 | Preset | frescopa |
 | Catalog | eds-blocks |
+| Cohort | returning-member |
 | CMS Source | /content/frescopa/products.json |
 | CMS Type | da-sheet |
+
+## Omnichannel Companion (Native Mobile App)
+
+Pair this web & Experience Workspace kit with [`keepthebyte/a2ui-app-editor`](https://github.com/keepthebyte/a2ui-app-editor) to reuse the exact same DA website blocks inside native iOS / Android / Flutter A2UI screens per cohort:
+`https://da.live/app/keepthebyte/a2ui-app-editor/tools/app-editor?site=AEMXSC/frescopa26`
 
 ## AEM Operational Telemetry (Optel)
 
