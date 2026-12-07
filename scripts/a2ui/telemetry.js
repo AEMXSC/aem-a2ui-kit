@@ -209,3 +209,4 @@ export function getSyntheticOptelReport(brand = 'frescopa') {
   };
   return reports[brand] || reports.frescopa;
 }
+/* aem-code-sync */

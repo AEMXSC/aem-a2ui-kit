@@ -128,3 +128,4 @@ export function validateSurface(surface, catalog) {
     },
   };
 }
+/* aem-code-sync */

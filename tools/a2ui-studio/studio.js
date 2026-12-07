@@ -695,3 +695,4 @@ init().catch((err) => {
   const root = document.getElementById('studio-root');
   if (root) root.textContent = `A2UI Studio failed to start: ${err.message}`;
 });
+/* aem-code-sync */

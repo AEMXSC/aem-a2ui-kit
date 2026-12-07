@@ -44,3 +44,4 @@ or refine an interactive generative UI island, follow these rules strictly.
 
 4. Leave all surrounding static EDS sections, hero copy, and metadata untouched.
 5. Reply in two sentences naming the saved surface path, the governed CMS source bound, and the AEM Optel checkpoints (`a2ui:surface`, `a2ui:action`, `a2ui:conversion`) now active on the block.
+
