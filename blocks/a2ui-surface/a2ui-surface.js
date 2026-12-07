@@ -179,7 +179,7 @@ export default async function decorate(block) {
             paint();
           },
         }, activeCatalogKind === 'eds-blocks' ? 'Switch Renderer → Spectrum 2' : 'Switch Renderer → Brand EDS'),
-        h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open EW Studio'),
+        h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'A2UI Studio'),
       ),
       h('h4', { className: 'a2ui-s2-sec-title' }, 'Visitor Cohort (Optel Holdout Ready)'),
       h(

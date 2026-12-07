@@ -25,7 +25,7 @@ export default function decorate(block) {
         </div>
         <div><h4>Products</h4><ul><li><a href="/securbank">Mortgages</a></li><li><a href="/securbank#offers">Credit Cards</a></li><li><a href="/securbank#offers">Savings</a></li></ul></div>
         <div><h4>Demos</h4><ul><li><a href="/">Kit Hub</a></li><li><a href="/frescopa">Fréscopa</a></li><li><a href="/spectrum">Spectrum 2</a></li></ul></div>
-        <div><h4>Experience Workspace</h4><ul><li><a href="/tools/a2ui-studio/studio.html?demo=1&preset=securbank">A2UI Panel</a></li><li><a href="https://github.com/AEMXSC/aem-a2ui-kit" target="_blank" rel="noopener">GitHub</a></li></ul></div>
+        <div><h4>Experience Workspace</h4><ul><li><a href="/tools/a2ui-studio/studio.html?demo=1&preset=securbank">A2UI Studio</a></li><li><a href="https://github.com/AEMXSC/aem-a2ui-kit" target="_blank" rel="noopener">GitHub</a></li></ul></div>
       </div>`;
     return;
   }

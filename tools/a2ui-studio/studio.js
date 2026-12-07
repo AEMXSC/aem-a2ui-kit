@@ -624,7 +624,7 @@ async function init() {
         h(
           'div',
           { className: 'ew-title-group' },
-          h('h1', { className: 'ew-title' }, 'A2UI Panel'),
+          h('h1', { className: 'ew-title' }, 'A2UI Studio'),
           h('span', { className: `ew-pill ${embedded ? 'is-live' : 'is-demo'}` }, embedded ? 'Experience Workspace Connected' : 'Standalone Demo Mode'),
           h('span', { className: 'ew-pill' }, `${context.org}/${context.site}`),
         ),
