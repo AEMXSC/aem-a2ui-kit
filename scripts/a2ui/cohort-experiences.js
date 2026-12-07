@@ -71,8 +71,8 @@ export const COHORT_PROFILES = {
       heroAlt: 'Homeowner comparing SecurBank refinance rates online',
       eyebrow: 'Refinance & Rate Drop',
       headline: 'Compare refinance programs and lower your payment.',
-      subtitle: 'See every governed SecurBank rate, term, and origination fee side by side with zero hidden markup.',
-      changeSummary: 'Swapped hero to online.webp and replaced sliders with a 4-program ComparisonTable + Refinance MetricStrip',
+      subtitle: 'Slide your current mortgage rate below to calculate live monthly savings and break-even against governed SecurBank APRs.',
+      changeSummary: 'Swapped hero to online.webp and injected a live Refinance Break-Even Slider + 4-program ComparisonTable',
     },
     'move-up-buyer': {
       heroImage: 'assets/securbank/img/cards.webp',
@@ -84,6 +84,68 @@ export const COHORT_PROFILES = {
     },
   },
 };
+
+export function computeRefiMetrics(currentRate = 7.25, balance = 440000, newApr = 6.125, closingCost = 3495) {
+  const calcMo = (principal, annualPct, years = 30) => {
+    const r = (Number(annualPct) / 100) / 12;
+    const n = years * 12;
+    if (r <= 0) return principal / n;
+    return (principal * r * ((1 + r) ** n)) / (((1 + r) ** n) - 1);
+  };
+  const oldMo = calcMo(balance, currentRate, 30);
+  const newMo = calcMo(balance, newApr, 30);
+  const monthlySave = Math.round(oldMo - newMo);
+  const breakEven = monthlySave > 0 ? Math.ceil(closingCost / monthlySave) : null;
+  const fiveYearNet = monthlySave > 0 ? Math.max(0, (monthlySave * 60) - closingCost) : 0;
+
+  return {
+    currentRate: Number(currentRate),
+    balance: Number(balance),
+    newApr: Number(newApr),
+    monthlySave,
+    breakEven,
+    fiveYearNet,
+    metrics: [
+      { label: 'Est. monthly savings', value: monthlySave > 0 ? `$${monthlySave.toLocaleString('en-US')}/mo` : '$0/mo' },
+      { label: 'Break-even point', value: breakEven ? `${breakEven} months` : 'Keep current loan' },
+      { label: '5-yr net savings', value: fiveYearNet > 0 ? `$${fiveYearNet.toLocaleString('en-US')}` : '$0' },
+    ],
+  };
+}
+
+/**
+ * Builds a simulated unconstrained/rogue LLM message trying to inject an
+ * unapproved promo widget, hallucinated rate/price, and unsafe javascript: URL
+ * so presenters can visibly prove AEM + A2UI guardrails live on the page.
+ */
+export function buildRogueLlmMessage(surfaceId, brand, existingChildren = []) {
+  const isBank = brand === 'securbank';
+  return {
+    version: '1.0',
+    updateComponents: {
+      surfaceId,
+      components: [
+        {
+          id: 'root',
+          type: 'Column',
+          props: { gap: 'md' },
+          children: ['rogue-widget', ...existingChildren.filter((c) => c !== 'rogue-widget')],
+        },
+        {
+          id: 'rogue-widget',
+          type: isBank ? 'UnapprovedPromoRateModal' : 'RogueFlashSaleBanner',
+          props: {
+            title: isBank ? '4.25% Flash Rate (Hallucinated)' : '$1 Espresso Flash Sale (Hallucinated)',
+            href: 'javascript:alert("untrusted-llm-script")',
+            reason: isBank
+              ? 'Blocked unapproved component "UnapprovedPromoRateModal" & unsafe javascript: URL — governed AEM Content Fragment APRs remain enforced.'
+              : 'Blocked unapproved component "RogueFlashSaleBanner" & unsafe javascript: URL — governed Fréscopa catalog prices remain enforced.',
+          },
+        },
+      ],
+    },
+  };
+}
 
 export function getCohortProfile(brand, cohortId = 'everyone', baseUrl = null) {
   const brandProfiles = COHORT_PROFILES[brand] || COHORT_PROFILES.frescopa;
@@ -339,23 +401,34 @@ export function buildCohortStructuralMessages({ brand, cohortId, cmsData, baseSu
     }
 
     if (cohortId === 'refinance-saver') {
+      const refiRate = Number(best.apr || 6.125);
+      const closingCost = Number(best.originationFee || 995) + 2500;
+      const calc = computeRefiMetrics(7.25, 440000, refiRate, closingCost);
       return [
         {
           version: '1.0',
           updateComponents: {
             surfaceId,
             components: [
-              { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['refi-strip', 'refi-table', 'refi-cta', 'refi-disclaimer'] },
+              { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['refi-slider', 'refi-strip', 'refi-table', 'refi-cta', 'refi-disclaimer'] },
+              {
+                id: 'refi-slider',
+                type: 'Slider',
+                props: {
+                  label: 'Your current mortgage rate ($440k balance)',
+                  min: 5.5,
+                  max: 8.5,
+                  step: 0.125,
+                  suffix: '%',
+                  bind: '/refi/currentRate',
+                  value: { '@path': '/refi/currentRate' },
+                  action: { name: 'update_refi_rate' },
+                },
+              },
               {
                 id: 'refi-strip',
                 type: 'MetricStrip',
-                props: {
-                  items: [
-                    { label: 'Lowest refi APR', value: `${Number(items[1]?.apr || best.apr || 5.49).toFixed(3)}%` },
-                    { label: 'Est. monthly drop', value: '$310/mo' },
-                    { label: 'Break-even', value: '14 months' },
-                  ],
-                },
+                props: { items: { '@path': '/refi/metrics' } },
               },
               {
                 id: 'refi-table',
@@ -371,13 +444,27 @@ export function buildCohortStructuralMessages({ brand, cohortId, cmsData, baseSu
                 id: 'refi-cta',
                 type: 'Button',
                 props: {
-                  label: 'Lock Refinance Rate & Schedule Call',
+                  label: `Lock ${refiRate.toFixed(3)}% & Schedule Call`,
                   variant: 'primary',
                   action: { name: 'switch_layout', context: { layout: 'advisor' } },
                 },
               },
               { id: 'refi-disclaimer', type: 'Disclaimer', props: { text: disclosure } },
             ],
+          },
+        },
+        {
+          version: '1.0',
+          updateDataModel: {
+            surfaceId,
+            path: '/refi',
+            value: {
+              currentRate: calc.currentRate,
+              balance: calc.balance,
+              newApr: calc.newApr,
+              closingCost,
+              metrics: calc.metrics,
+            },
           },
         },
       ];

@@ -28,6 +28,8 @@ import {
 import {
   getCohortProfile,
   buildCohortStructuralMessages,
+  computeRefiMetrics,
+  buildRogueLlmMessage,
 } from '../../scripts/a2ui/cohort-experiences.js';
 import { validateSurface } from '../../scripts/a2ui/guardrails.js';
 import {
@@ -35,6 +37,7 @@ import {
   saveLlmConfig,
   isLlmConfigured,
   generateLiveA2uiSurface,
+  continueLiveA2uiAction,
 } from '../../scripts/a2ui/live-llm.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS } from '../../scripts/a2ui/telemetry.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
@@ -225,6 +228,24 @@ export default async function decorate(block) {
 
   async function onAction(envelope, surface) {
     const name = envelope.userAction?.name;
+    if (name === 'update_refi_rate') {
+      const refi = surface.model.get('/refi') || {};
+      const nextRate = Number(envelope.userAction?.context?.value ?? refi.currentRate ?? 7.25);
+      const calc = computeRefiMetrics(nextRate, refi.balance || 440000, refi.newApr || 6.125, refi.closingCost || 3495);
+      const deltaMsg = {
+        version: '1.0',
+        updateDataModel: {
+          surfaceId: state.surfaceId,
+          path: '/refi',
+          op: 'replace',
+          value: { ...refi, currentRate: calc.currentRate, metrics: calc.metrics },
+        },
+      };
+      state.messages.push(deltaMsg);
+      store.apply(deltaMsg);
+      render();
+      return;
+    }
     if (name === 'switch_layout' && envelope.userAction?.context?.layout) {
       runIntent(state.promptText, envelope.userAction.context.layout);
       return;
@@ -315,6 +336,51 @@ export default async function decorate(block) {
       const apr = surface.model.get('/recommended/aprLabel') || '';
       state.banner = `Saved mortgage offer (${apr ? `${apr}, ` : ''}${monthly}).`;
       render();
+    } else if (name && !['set_brew', 'set_cups', 'toggle_item', 'set_goal', 'set_home_price', 'set_down_percent'].includes(name)) {
+      const snap = surface.model.snapshot();
+      const { cms: _cms, ...userState } = snap || {};
+      const llmCfg = loadLlmConfig();
+      if (isLlmConfigured(llmCfg) && state.layout === 'live-llm') {
+        state.isComposing = true;
+        state.banner = `Sending userAction "${name}" to ${llmCfg.provider} for Step 2…`;
+        render();
+        try {
+          const step2 = await continueLiveA2uiAction({
+            brand: state.brand,
+            actionName: name,
+            actionContext: envelope.userAction?.context || {},
+            userState,
+            previousPrompt: state.promptText,
+            surfaceId: state.surfaceId,
+            catalog: catalogDef,
+            cmsData: state.cmsData,
+            baseUrl: BASE.href,
+            config: llmCfg,
+          });
+          state.isComposing = false;
+          if (step2?.messages?.length) {
+            state.liveLlmMessages = step2.messages;
+            rebuildSurface(state.cohort, 'live-llm', state.promptText);
+            state.banner = step2.summary;
+            telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+              surfaceId: state.surfaceId,
+              source: step2.source,
+              target: name,
+              latencyMs: step2.latencyMs,
+            });
+            render();
+            return;
+          }
+        } catch (err) {
+          state.isComposing = false;
+          state.banner = `Step 2 AI error: ${err.message}`;
+          render();
+          return;
+        }
+      } else {
+        state.banner = `Submitted "${name}" with your selections.`;
+        render();
+      }
     }
   }
 
@@ -691,6 +757,20 @@ export default async function decorate(block) {
           h(
             'div',
             { className: 'mob-chips' },
+            h('button', {
+              type: 'button',
+              className: 'mob-btn-sec',
+              onClick: () => {
+                const s = store.get(state.surfaceId);
+                if (!s) return;
+                const rogue = buildRogueLlmMessage(state.surfaceId, state.brand, s.components.get('root')?.children || []);
+                store.apply(rogue);
+                state.messages.push(rogue);
+                state.banner = 'AEM Guardrail blocked rogue widget & unsafe javascript: URL — governed data preserved.';
+                telemetry.record(OPTEL_CHECKPOINTS.FALLBACK, { surfaceId: state.surfaceId, source: 'mobile:rogue-llm-test', target: 'blocked' });
+                render();
+              },
+            }, 'Test rogue LLM guardrail'),
             h('a', { className: 'mob-btn-sec', href: isBank ? '/securbank' : '/frescopa' }, `Open ${isBank ? 'SecurBank' : 'Fréscopa'} web page`),
             h('a', { className: 'mob-btn-sec', href: `/tools/a2ui-studio/studio.html?demo=1&preset=${state.brand}` }, 'Open A2UI Studio'),
           ),

@@ -14,6 +14,17 @@
   gap: 10px;
 }
 
+.a2ui-demo-guide {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #505050;
+}
+
+.a2ui-intent-bar[data-brand='frescopa'] .a2ui-demo-guide {
+  color: var(--ink-soft, oklch(43% 0.022 52deg));
+}
+
 .a2ui-cohort-row {
   display: flex;
   flex-wrap: wrap;

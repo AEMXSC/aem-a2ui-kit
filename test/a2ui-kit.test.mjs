@@ -27,12 +27,18 @@ import {
 import { installIntoSite } from '../bin/install.mjs';
 import { detectWorkspaceOrigin, workspaceUrls } from '../scripts/a2ui/ew-host.js';
 import { classifyIntent, composeIntentLayout } from '../scripts/a2ui/intent-composer.js';
-import { getCohortProfile, buildCohortStructuralMessages } from '../scripts/a2ui/cohort-experiences.js';
+import {
+  getCohortProfile,
+  buildCohortStructuralMessages,
+  computeRefiMetrics,
+  buildRogueLlmMessage,
+} from '../scripts/a2ui/cohort-experiences.js';
 import { parseOf1Ndjson, queryOf1OrCompose } from '../scripts/a2ui/of1-adapter.js';
 import {
   buildA2uiSystemPrompt,
   extractJsonlMessages,
   generateLiveA2uiSurface,
+  continueLiveA2uiAction,
 } from '../scripts/a2ui/live-llm.js';
 import {
   createOptelTelemetry,
@@ -528,4 +534,42 @@ test('live-llm: builds grounded prompt, parses fenced JSONL from Gemini/OpenAI/W
   });
   assert.equal(localRes.mode, 'gift');
   assert.equal(localRes.source, 'local');
+
+  // Bi-directional Step-2 userAction loop
+  const step2Res = await continueLiveA2uiAction({
+    brand: 'frescopa',
+    actionName: 'save_setup',
+    userState: { user: { grinder: 'Fellow Ode' } },
+    previousPrompt: 'Light roasts under $25 and ask what grinder I own',
+    surfaceId: 'frescopa-finder',
+    catalog: edsCatalog,
+    cmsData: frescopaCms,
+    config: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [{
+          content: {
+            parts: [{
+              text: '{"version":"1.0","updateComponents":{"surfaceId":"frescopa-finder","components":[{"id":"root","type":"Column","props":{"gap":"md"},"children":["h","m"]},{"id":"h","type":"Text","props":{"text":"Fellow Ode Pour-Over Dial-In","variant":"h3"}},{"id":"m","type":"MetricStrip","props":{"items":[{"label":"Grind Setting","value":"4.5"},{"label":"Water Temp","value":"204°F"}]}}]}}',
+            }],
+          },
+        }],
+      }),
+    }),
+  });
+  assert.equal(step2Res.step, 2);
+  assert.equal(step2Res.source, 'llm:gemini:step2');
+  assert.equal(step2Res.messages.length, 1);
+
+  // Interactive Refinance Saver break-even math & Rogue LLM guardrail proof
+  const refi = computeRefiMetrics(7.25, 440000, 6.125, 3495);
+  assert.ok(refi.monthlySave > 300, `Expected >$300/mo savings, got ${refi.monthlySave}`);
+  assert.ok(refi.breakEven > 0 && refi.breakEven < 15, `Expected realistic break-even, got ${refi.breakEven}`);
+
+  const rogueStore = createSurfaceStore();
+  rogueStore.applyMany(buildFrescopaMessages(frescopaCms, {}, edsCatalog.catalogId));
+  rogueStore.apply(buildRogueLlmMessage('frescopa-finder', 'frescopa', ['controls']));
+  const rogueCheck = validateSurface(rogueStore.get('frescopa-finder'), edsCatalog);
+  assert.equal(rogueCheck.stats.fallbacks, 1);
 });

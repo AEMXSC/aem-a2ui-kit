@@ -148,32 +148,32 @@
 
     <section class="s2-why-grid">
       <article class="s2-why-card">
+        <span class="s2-kicker">Why AEM over React / Next.js</span>
+        <h3>0 KB React on web, author-governed in Experience Workspace.</h3>
+        <p>
+          Keep marketing pages CDN-cached at Lighthouse 100 while marketers update APRs, SKUs, disclosures, and cohorts
+          in Experience Workspace with no PR or build. The exact same A2UI JSONL stream also reshapes native mobile
+          screens with zero App Store release.
+        </p>
+      </article>
+
+      <article class="s2-why-card">
         <span class="s2-kicker">Content Fragments vs A2UI</span>
-        <h3>Content Fragments own the facts. A2UI owns the interactive surface.</h3>
+        <h3>Content Fragments own the facts. A2UI owns the interactive UI.</h3>
         <p>
-          Content Fragments and Experience Workspace structured content govern <em>what is true</em>—prices, SKUs,
-          APRs, and disclosures. A2UI lets an AI agent or cohort engine assemble <em>how</em> those facts render
-          interactively per visitor without waiting on a front-end release or letting an LLM emit raw HTML/JS.
+          Content Fragments govern what is true—prices, SKUs, APRs, and legal disclosures. A2UI lets an AI agent or
+          cohort engine compose interactive flows at runtime without pre-authoring 500 variants or letting an LLM emit
+          raw HTML/JS.
         </p>
       </article>
 
       <article class="s2-why-card">
-        <span class="s2-kicker">Write Once, Render Natively</span>
-        <h3>One approved catalog across Web, Experience Workspace, and Mobile.</h3>
+        <span class="s2-kicker">Guardrails + AEM Optel Proof</span>
+        <h3>Zero-hallucination rendering with closed-loop conversion lift.</h3>
         <p>
-          Publish your brand's approved component catalog once—Edge Delivery blocks for visitor sites, Adobe
-          Spectrum 2 for internal apps, or native SwiftUI/Compose for mobile. The exact same A2UI payload renders
-          natively everywhere while staying strictly on-brand.
-        </p>
-      </article>
-
-      <article class="s2-why-card">
-        <span class="s2-kicker">Enterprise Guardrails + Proof</span>
-        <h3>Zero-hallucination UI with closed-loop AEM Optel lift.</h3>
-        <p>
-          Agents can only invoke whitelisted components and bind to governed AEM pointers—unapproved widgets and
-          unsafe URLs are blocked at the renderer boundary, while AEM Operational Telemetry measures engagement and
-          conversion lift against static holdouts.
+          Unapproved widgets and unsafe URLs are blocked at the renderer boundary, while cookieless AEM Operational
+          Telemetry measures real <code>viewblock</code>, <code>click</code>, <code>convert</code>, and Core Web Vitals
+          lift on live sites.
         </p>
       </article>
     </section>
@@ -192,13 +192,13 @@
           <span class="s2-meta">Retail &amp; Adobe Commerce</span>
           <h3>Fréscopa Guided Coffee Finder</h3>
           <p>
-            <strong>What it shows:</strong> Turning a static retail page into a cohort-aware bundle builder where an
-            agent assembles recommendations without ever inventing SKUs or prices. Try switching brew methods,
-            adjusting daily cups, and adding a bundle to the Adobe Commerce cart while watching Optel conversions fire.
+            <strong>Try this:</strong> Switch to <em>Returning Member</em> to watch the hero photo and layout morph into
+            a 1-tap refill flow, add a bundle to the live Bag drawer, or open <em>Show A2UI JSONL</em> and connect
+            Gemini for multi-step live generation.
           </p>
           <div class="s2-demo-foot">
             <a class="s2-btn-accent" href="./demos/frescopa.html">Open Demo</a>
-            <a class="s2-btn-secondary" href="./tools/a2ui-studio/studio.html?demo=1&preset=frescopa">A2UI Studio</a>
+            <a class="s2-btn-secondary" href="./demos/mobile.html">Mobile View</a>
           </div>
         </div>
       </article>
@@ -211,14 +211,13 @@
           <span class="s2-meta">Regulated Financial Services</span>
           <h3>SecurBank Mortgage &amp; Rate Advisor</h3>
           <p>
-            <strong>What it shows:</strong> Safe generative UI for regulated industries—adapting the mortgage
-            calculator by cohort (<em>First-Time Buyer</em> vs <em>Refinance Saver</em>) while locking every APR,
-            origination fee, and disclosure to approved AEM Content Fragments. Adjust sliders or switch cohorts in
-            the bottom-right inspector to see governed recalculation in real time.
+            <strong>Try this:</strong> Switch to <em>Refinance Saver</em> to slide your current mortgage rate against
+            governed Content Fragment APRs, push a live APR update in <em>A2UI · Optel</em>, or click <em>Test rogue
+            LLM guardrail</em> to watch an unapproved 4.25% promo widget get blocked live.
           </p>
           <div class="s2-demo-foot">
             <a class="s2-btn-accent" href="./demos/securbank.html">Open Demo</a>
-            <a class="s2-btn-secondary" href="./tools/a2ui-studio/studio.html?demo=1&preset=securbank">A2UI Studio</a>
+            <a class="s2-btn-secondary" href="./demos/mobile.html?brand=securbank">Mobile View</a>
           </div>
         </div>
       </article>
@@ -238,15 +237,14 @@
         </div>
         <div class="s2-demo-body">
           <span class="s2-meta">Multi-Surface Portability &amp; Authoring</span>
-          <h3>Adobe Spectrum 2 &amp; A2UI Studio</h3>
+          <h3>Adobe Spectrum 2, Mobile &amp; A2UI Studio</h3>
           <p>
-            <strong>What it shows:</strong> The exact same A2UI payload powering Fréscopa and SecurBank rendered
-            natively as Adobe Spectrum 2 components inside Experience Workspace (<code>author.aem.live</code> &amp;
-            <code>da.live</code>). Test cohort switching, pull live <code>.plain.html</code> blocks, inject a
-            hallucinated widget to trigger guardrails, or hand off to Workspace Agentic Chat.
+            <strong>Try this:</strong> Open the <em>Mobile Companion</em> to see Web + Mobile morph in lockstep with
+            zero App Store release, or launch <em>A2UI Studio</em> inside Experience Workspace to pull live
+            <code>.plain.html</code> blocks and load real 7-day <code>bundles.aem.page</code> Optel telemetry.
           </p>
           <div class="s2-demo-foot">
-            <a class="s2-btn-accent" href="./demos/spectrum.html">Spectrum 2 Demo</a>
+            <a class="s2-btn-accent" href="./demos/mobile.html">Mobile Companion</a>
             <a class="s2-btn-secondary" href="./tools/a2ui-studio/studio.html?demo=1">A2UI Studio</a>
           </div>
         </div>

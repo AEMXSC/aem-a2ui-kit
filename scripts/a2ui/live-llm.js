@@ -372,3 +372,74 @@ export async function generateLiveA2uiSurface({
     latencyMs: Math.round((performance?.now ? performance.now() : Date.now()) - start),
   };
 }
+
+/**
+ * Bi-directional A2UI Step-2 Loop: sends a structured `userAction` + current
+ * form/input state back to the live LLM so multi-step interactive workflows
+ * evolve in place using approved catalog components and governed /cms data.
+ */
+export async function continueLiveA2uiAction({
+  brand,
+  actionName,
+  actionContext = {},
+  userState = {},
+  previousPrompt = '',
+  surfaceId,
+  catalog,
+  cmsData,
+  baseUrl = '',
+  config = loadLlmConfig(),
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!isLlmConfigured(config) || typeof fetchImpl !== 'function') return null;
+
+  const start = performance?.now ? performance.now() : Date.now();
+  const systemPrompt = buildA2uiSystemPrompt({ brand, surfaceId, catalog, cmsData, baseUrl });
+  const userPrompt = [
+    'BI-DIRECTIONAL A2UI userAction (STEP 2):',
+    `Previous customer request: "${previousPrompt || 'Interactive experience'}"`,
+    `User clicked action: "${actionName}"`,
+    `Action context: ${JSON.stringify(actionContext)}`,
+    `Captured user form/widget state: ${JSON.stringify(userState)}`,
+    'Generate the NEXT interactive A2UI v1.0 screen responding directly to the user values above (e.g. tailored recipe/recommendation/rate confirmation + concrete next CTA). Bind all SKUs, prices, APRs, and disclosures strictly to GOVERNED CMS DATA.',
+  ].join('\n');
+
+  let rawText = '';
+  if (config.provider === 'gemini') {
+    rawText = await callGemini({ apiKey: config.apiKey, model: config.model, systemPrompt, userPrompt, fetchImpl });
+  } else if (config.provider === 'openai') {
+    rawText = await callOpenAi({ apiKey: config.apiKey, model: config.model, systemPrompt, userPrompt, fetchImpl });
+  } else if (config.provider === 'worker') {
+    rawText = await callWorker({ endpoint: config.endpoint, brand, surfaceId, catalog, cmsData, systemPrompt, userPrompt, fetchImpl });
+  }
+
+  const messages = extractJsonlMessages(rawText, surfaceId);
+  const hasUpdate = messages.some((m) => (
+    m.kind === 'updateComponents'
+    || m.kind === 'createSurface'
+    || m.updateComponents
+    || m.createSurface
+    || m.surfaceUpdate
+  ));
+  if (!hasUpdate) {
+    throw new Error('LLM Step-2 response contained no valid A2UI updateComponents message.');
+  }
+  for (const m of messages) {
+    if (m.payload && !m.payload.surfaceId) m.payload.surfaceId = surfaceId;
+    if (m.updateComponents && !m.updateComponents.surfaceId) m.updateComponents.surfaceId = surfaceId;
+    if (m.updateDataModel && !m.updateDataModel.surfaceId) m.updateDataModel.surfaceId = surfaceId;
+  }
+
+  const latencyMs = Math.round((performance?.now ? performance.now() : Date.now()) - start);
+  const providerLabel = config.provider === 'worker' ? 'Live Worker' : `Live ${config.provider === 'gemini' ? 'Gemini' : 'OpenAI'}`;
+  return {
+    mode: 'live-llm',
+    step: 2,
+    source: `llm:${config.provider}:step2`,
+    providerLabel,
+    latencyMs,
+    summary: `Step 2: ${providerLabel} handled userAction "${actionName}" in ${latencyMs}ms.`,
+    messages,
+    rawText,
+  };
+}

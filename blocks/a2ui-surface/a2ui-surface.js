@@ -24,6 +24,8 @@ import {
 import {
   getCohortProfile,
   buildCohortStructuralMessages,
+  computeRefiMetrics,
+  buildRogueLlmMessage,
 } from '../../scripts/a2ui/cohort-experiences.js';
 import { validateSurface } from '../../scripts/a2ui/guardrails.js';
 import {
@@ -31,6 +33,7 @@ import {
   saveLlmConfig,
   isLlmConfigured,
   generateLiveA2uiSurface,
+  continueLiveA2uiAction,
 } from '../../scripts/a2ui/live-llm.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS, toAepXdmPreview } from '../../scripts/a2ui/telemetry.js';
 import { addToCommerceCart, fetchCommerceProducts } from '../../scripts/a2ui/commerce-bridge.js';
@@ -264,6 +267,26 @@ export default async function decorate(block) {
     }
   }
 
+  function simulateRogueLlm() {
+    const surface = store.get(activeSurfaceId);
+    if (!surface) return;
+    const existingChildren = surface.components.get('root')?.children || [];
+    const rogue = buildRogueLlmMessage(activeSurfaceId, cfg.preset, existingChildren);
+    store.apply(rogue);
+    lastMessages = [...lastMessages, rogue];
+    if (liveLlmMessages) liveLlmMessages = [...liveLlmMessages, rogue];
+    glassBoxOpen = true;
+    telemetry.record(OPTEL_CHECKPOINTS.FALLBACK, {
+      surfaceId: activeSurfaceId,
+      source: 'guardrail:rogue-llm-test',
+      target: 'blocked:unapproved-widget',
+    });
+    paint(true);
+    showToast(cfg.preset === 'securbank'
+      ? 'AEM Guardrail blocked rogue 4.25% promo widget & javascript: URL — governed Content Fragment APRs preserved.'
+      : 'AEM Guardrail blocked rogue flash-sale widget & javascript: URL — governed catalog prices preserved.');
+  }
+
   function renderGlassBox(surface) {
     stageWrap.classList.toggle('has-glassbox', glassBoxOpen);
     glassBox.hidden = !glassBoxOpen;
@@ -300,22 +323,27 @@ export default async function decorate(block) {
         compTypes.map((t) => h('code', {}, t)),
       ),
       h('pre', { className: 'a2ui-gb-pre' }, jsonl),
-      !liveConnected && dockBtn
-        ? h(
-          'button',
-          {
-            type: 'button',
-            className: 'a2ui-s2-btn-accent',
-            onClick: () => {
-              drawerOpen = true;
-              dockBtn.setAttribute('aria-expanded', 'true');
-              drawerPanel.hidden = false;
-              paintInspector(surface);
+      h(
+        'div',
+        { className: 'a2ui-s2-drawer-actions' },
+        h('button', { type: 'button', className: 'a2ui-s2-btn-sec', onClick: simulateRogueLlm }, 'Test rogue LLM guardrail'),
+        !liveConnected && dockBtn
+          ? h(
+            'button',
+            {
+              type: 'button',
+              className: 'a2ui-s2-btn-accent',
+              onClick: () => {
+                drawerOpen = true;
+                dockBtn.setAttribute('aria-expanded', 'true');
+                drawerPanel.hidden = false;
+                paintInspector(surface);
+              },
             },
-          },
-          'Connect Gemini / OpenAI / Worker',
-        )
-        : null,
+            'Connect Gemini / OpenAI',
+          )
+          : null,
+      ),
     ].filter(Boolean));
   }
 
@@ -328,6 +356,13 @@ export default async function decorate(block) {
 
     intentBar.dataset.brand = activeCatalogKind === 'spectrum' ? 'spectrum' : cfg.preset;
     intentBar.replaceChildren(
+      h(
+        'p',
+        { className: 'a2ui-demo-guide' },
+        isBank
+          ? 'Try Refinance Saver to slide your current rate against governed APRs, ask any mortgage question, or open Show A2UI JSONL to test rogue-LLM guardrails.'
+          : 'Try switching a visitor cohort to watch the hero and widgets re-render, ask any coffee request, or open Show A2UI JSONL to inspect live guardrails.',
+      ),
       h(
         'div',
         { className: 'a2ui-cohort-row', role: 'group', 'aria-label': 'Preview visitor cohort' },
@@ -504,6 +539,7 @@ export default async function decorate(block) {
             paint();
           },
         }, activeCatalogKind === 'eds-blocks' ? 'Render as Spectrum 2' : 'Render as Brand EDS'),
+        h('button', { type: 'button', className: 'a2ui-s2-btn-sec', onClick: simulateRogueLlm }, 'Test rogue LLM'),
         h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open A2UI Studio'),
       ),
       h('h4', { className: 'a2ui-s2-sec-title' }, `Live AI agent (${isLlmConfigured(llmCfg) ? `connected: ${llmCfg.provider}` : 'session BYOK / Worker'})`),
@@ -609,6 +645,24 @@ export default async function decorate(block) {
 
   async function onAction(envelope, surface) {
     const name = envelope.userAction.name;
+    if (name === 'update_refi_rate') {
+      const refi = surface.model.get('/refi') || {};
+      const nextRate = Number(envelope.userAction?.context?.value ?? refi.currentRate ?? 7.25);
+      const calc = computeRefiMetrics(nextRate, refi.balance || 440000, refi.newApr || 6.125, refi.closingCost || 3495);
+      const deltaMsg = {
+        version: '1.0',
+        updateDataModel: {
+          surfaceId: activeSurfaceId,
+          path: '/refi',
+          op: 'replace',
+          value: { ...refi, currentRate: calc.currentRate, metrics: calc.metrics },
+        },
+      };
+      lastMessages.push(deltaMsg);
+      store.apply(deltaMsg);
+      paint();
+      return;
+    }
     if (name === 'switch_layout' && envelope.userAction?.context?.layout) {
       applyIntent(activePrompt, envelope.userAction.context.layout);
       return;
@@ -680,6 +734,58 @@ export default async function decorate(block) {
       showToast(`Added ${res.count} item(s) ($${total.toLocaleString('en-US')}) to your Fréscopa bag${res.mode === 'adobe-commerce-dropin' ? ' via Adobe Commerce Cart' : ''}.`);
     } else if (name === 'lock_rate') {
       showToast(`Mortgage illustration saved (${surface.model.get('/recommended/monthlyFormatted')}).`);
+    } else if (name && !['set_brew', 'set_cups', 'toggle_item', 'set_goal', 'set_home_price', 'set_down_percent'].includes(name)) {
+      // Bi-directional A2UI Step-2 Loop for any LLM-generated interactive button
+      const snap = surface.model.snapshot();
+      const { cms: _cms, ...userState } = snap || {};
+      const llmCfg = loadLlmConfig();
+      if (isLlmConfigured(llmCfg) && activeLayout === 'live-llm') {
+        isComposing = true;
+        renderIntentBar();
+        showToast(`Sending userAction "${name}" to ${llmCfg.provider} for Step 2…`);
+        try {
+          const catalog = activeCatalogKind === 'spectrum' ? spectrumCatalog : edsCatalog;
+          const step2 = await continueLiveA2uiAction({
+            brand: cfg.preset,
+            actionName: name,
+            actionContext: envelope.userAction?.context || {},
+            userState,
+            previousPrompt: activePrompt,
+            surfaceId: activeSurfaceId,
+            catalog,
+            cmsData: hydratedData,
+            baseUrl: BASE.href,
+            config: llmCfg,
+          });
+          isComposing = false;
+          if (step2?.messages?.length) {
+            liveLlmMessages = step2.messages;
+            lastGenMeta = { providerLabel: `${step2.providerLabel} · Step 2`, latencyMs: step2.latencyMs, source: step2.source };
+            rebuildSurface(activeCohort, 'live-llm', activePrompt);
+            telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+              surfaceId: activeSurfaceId,
+              source: step2.source,
+              target: name,
+              latencyMs: step2.latencyMs,
+            });
+            paint(true);
+            showToast(step2.summary);
+            return;
+          }
+        } catch (err) {
+          isComposing = false;
+          renderIntentBar();
+          showToast(`Step 2 AI error: ${err.message}`);
+          return;
+        }
+      } else {
+        telemetry.record(OPTEL_CHECKPOINTS.CONVERSION, {
+          surfaceId: activeSurfaceId,
+          source: `web:action:${name}`,
+          target: JSON.stringify(envelope.userAction?.context || {}).slice(0, 60),
+        });
+        showToast(`Action "${name}" submitted with your selections.`);
+      }
     }
     paintInspector(surface);
   }
