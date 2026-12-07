@@ -21,31 +21,27 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ### 1. Fréscopa Coffee Finder (`/frescopa`)
 
-*Proves an agentic A2UI surface rendered with verbatim Fréscopa EDS blocks, governed prices/SKUs, and an interactive Adobe Commerce cart.*
+*Proves the **Web A2UI win** on an AEM Edge Delivery page (`0 KB` React): visitors can prompt the page for bespoke shopping flows nobody pre-authored, rendered strictly with verbatim Fréscopa EDS blocks, governed Commerce SKUs, and a working mini-cart.*
 
 ![Fréscopa Coffee Finder and interactive Bag drawer](docs/screenshots/frescopa-demo.png)
 
-- **Click brew tabs** (`Espresso`, `Pour-Over`, `Drip`, `Cold Brew`) → filters the roast & machine cards in real time without a page reload.
-- **Drag the daily cups slider** (`1–6 cups`) → updates recommended bag cadence and bundle copy live.
-- **Click cards (`Add to cart` / `In bundle ✓`)** → toggles items in the bundle and recalculates 15% multi-item savings from `/cms` prices (never LLM-invented).
+- **Type a request or click an intent chip right on the page** (`Gift under $200 + note`, `1-tap subscriber refill`, `Compare roasts`) → the live Fréscopa EDS page morphs into a new interactive flow (2-card Gift Set + gift-note input, 1-tap refill card + cadence selector, or roast comparison table) without pre-authoring 500 variants or letting an LLM emit raw HTML.
+- **Click brew tabs** (`Espresso`, `Pour-Over`, `Drip`, `Cold Brew`), **drag the daily cups slider**, and **toggle cards** → recalculates 15% multi-item savings from `/cms` prices in real time.
 - **Click `Add bundle to bag` (or `Bag (n)` in header)** → opens the Fréscopa mini-cart drawer with SKUs, quantities, 15% bundle savings, **Clear bag**, and **Checkout**.
-- **Click bottom-right `A2UI · Optel` dock** (presenter tools):
-  - Switch **Cohort** (`New Visitor`, `Returning Member`, `Pour-Over Enthusiast`) → watch the surface re-target defaults and copy.
-  - Switch **Catalog** (`AEM EDS` ↔ `Spectrum 2`) → the exact same A2UI JSONL payload re-renders in Adobe Spectrum 2 with zero code changes.
-  - Inspect **Telemetry** → see live `viewblock` / `click` / `convert` events and the AA/CJA XDM payload as you interact.
+- **Click bottom-right `A2UI · Optel` dock** (presenter tools): switch **Cohort**, swap **Brand EDS ↔ Spectrum 2**, push a live **Governed Content Fragment price update**, or inspect live `viewblock` / `click` / `convert` events and AA/CJA XDM payloads.
 
 ---
 
 ### 2. SecurBank Mortgage Advisor (`/securbank`)
 
-*Proves regulated FSI UI where APRs, fees, and NMLS/FDIC disclosures are locked to AEM Content Fragments—never hallucinated.*
+*Proves regulated FSI generative UI on AEM: visitors can ask complex mortgage questions to reshape the calculator on the fly while every APR, fee, and disclosure stays locked to governed AEM Content Fragments.*
 
 ![SecurBank Mortgage and Rate Advisor](docs/screenshots/securbank-demo.png)
 
-- **Click loan tabs** (`Buy a home` / `Refinance`) → swaps APR, terms, and product highlights from `/content/securbank/rates.json`.
-- **Drag Property Value & Down Payment sliders** → recalculates loan amount, monthly P&I, and estimated total interest live via A2UI data bindings.
-- **Click `Get a mortgage offer`** → fires an A2UI `userAction` + AEM Optel `convert` checkpoint and returns a confirmation bound to the governed APR.
-- **Click bottom-right `A2UI · Optel` dock** → switch cohorts (`First-Time Buyer`, `Refinance Saver`, `Jumbo High-Net-Worth`) or toggle `AEM EDS` ↔ `Spectrum 2`.
+- **Type a question or click an intent chip right inside the SecurBank card** (`Compare rates + callback`, `Compare all programs`, `Advisor callback form`) → morphs the calculator live into a side-by-side governed rate table and loan-officer callback form with zero hallucinated APRs.
+- **Click `Buy a home` / `Refinance` tabs and drag Property Value & Down Payment sliders** → recalculates loan amount, monthly P&I, and estimated total interest live via A2UI data bindings.
+- **Click `Get a mortgage offer`** → fires an A2UI `userAction` + AEM Optel `convert` checkpoint bound to the governed APR.
+- **Click bottom-right `A2UI · Optel` dock** → switch cohorts, push a live **30-Yr APR (%)** Content Fragment update across any active layout, or toggle `Brand EDS` ↔ `Spectrum 2`.
 
 ---
 
@@ -59,17 +55,17 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ---
 
-### 4. Omnichannel Web + Mobile Companion (`/mobile`)
+### 4. Omnichannel Mobile Companion (`/mobile`)
 
-*Proves **why AEM + A2UI beats React/Next.js + Headless CMS**: one customer intent morphs **both** an AEM Edge Delivery web surface (`0 KB` React runtime) and a 390px native mobile viewport simultaneously via `updateComponents` — while governed AEM Content Fragments / Structured Content push live APRs, SKUs, and prices to every layout with zero code push or App Store release.*
+*Proves the **Mobile A2UI win** alongside **Web + Mobile sync**: change native mobile screen structures through A2UI JSON with zero App Store release, while AEM Content Fragments keep prices, SKUs, and APRs governed across every layout.*
 
-| Fréscopa Web + Mobile Lockstep (`Gift under $200 + note`) | SecurBank Web + Mobile Lockstep (`Compare rates + callback`) |
+| Mobile App Focus (`Fréscopa Gift under $200`) | Web + Mobile Sync (`SecurBank Compare + Callback`) |
 | --- | --- |
 | ![Fréscopa Mobile Companion](docs/screenshots/mobile-frescopa.png) | ![SecurBank Mobile Companion](docs/screenshots/mobile-securbank.png) |
 
-- **Type a customer intent or click an intent chip** (e.g., *"Show me a giftable pour-over setup under $200 with a gift note"* or *"Compare 15-yr vs 30-yr mortgage rates and have a loan officer call me tomorrow"*) → watch **both** the AEM Edge Delivery web preview and the 390px mobile app morph simultaneously into a brand-new composite screen (real filtered SKUs + gift note input, or `ComparisonTable` + callback intake form) — something Content Fragments alone cannot do.
-- **Push a governed AEM Content Fragment / Catalog value** (`30-Yr Fixed APR (%)` or `Midnight Espresso ($)`) and click **Push to Web & Mobile** → proves what **CF owns** (`@path` facts updating every active layout across Web & Mobile instantaneously) alongside what **A2UI owns** (`updateComponents` screen structure).
-- **Toggle `Web + Mobile Lockstep` ↔ `Mobile + JSONL Inspector`** → inspect the live shared `/prefs`, `/bundle` / `/recommended` model, AEM Optel checkpoint counts, and exact A2UI v1.0 JSONL stream.
+- **Mobile app view (default):** Pick **Fréscopa** or **SecurBank**, ask a customer request (e.g., `Gift under $200 + note` or `Compare rates + callback`), and watch the 396px native brand screen re-compose via A2UI JSONL with no App Store release.
+- **Update governed AEM content:** Change **Midnight Espresso ($)** or **30-Year Fixed APR (%)** and click **Push to app** to see the AEM Content Fragment value propagate across every composed screen.
+- **Web + mobile sync toggle:** Switch top-right to **Web + mobile sync** to watch the AEM Edge Delivery web surface and the 396px mobile app morph in exact lockstep from one shared A2UI stream. Expand **Cohort, A2UI JSONL stream, and Optel telemetry** when presenting technical details.
 
 ---
 
