@@ -117,7 +117,7 @@ async function init() {
     liveEds: {
       org: context.org || 'aemxsc',
       site: context.site === 'aem-a2ui-kit' ? 'frescopa26' : (context.site || 'frescopa26'),
-      path: embedded && context.path ? context.path : '/index',
+      path: (embedded && context.site && context.site !== 'aem-a2ui-kit' && context.path) ? context.path : '/index',
       blockName: 'cards-product',
     },
     surfaceId: 'frescopa-finder',
