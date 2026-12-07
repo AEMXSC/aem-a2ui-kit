@@ -28,6 +28,10 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 - **Switch `Visitor cohort`** (`New Visitor`, `Returning Member`, `Pour-Over Enthusiast`) → watch the **full-bleed hero image and headline swap live** (`hero-1.jpg` → `cafe.jpg` / `bag.jpg` / `edit-1.jpg`) AND **A2UI inject or swap real catalog components** into the page (e.g., `Returning Member` replaces the discovery wizard with a Roaster's Circle `MetricStrip` + 1-Tap Refill Card + Delivery Cadence `ChoicePicker`).
 - **Type a request or click an intent chip** (`Gift under $200 + note`, `1-tap subscriber refill`, `Compare roasts`) → adapts Adobe OF1 `/api/generate` (when hosted on `*.of1.live`) or local governed composition to reshape the page live.
 - **Click brew tabs** (`Espresso`, `Pour-Over`, `Drip`, `Cold Brew`), **drag the daily cups slider**, and **toggle cards** → recalculates 15% multi-item savings from `/cms` prices in real time.
+- **Toggle `Show A2UI JSONL` (Glass Box) + Connect Live AI:** Open the bottom-right `A2UI · Optel` dock → paste a **Gemini** or **OpenAI** API key (stored in browser `sessionStorage` only) or deploy `workers/a2ui-agent` → type **any free-form request** (e.g. *"Show me only light roasts under \$25 and add a form asking what grinder I own"*) and watch live LLM-generated A2UI v1.0 JSONL render verbatim Fréscopa blocks alongside the Glass Box audit panel (`0 repaired · 0 blocked`).
+
+![Live Gemini A2UI generation with Glass Box JSONL viewer](docs/screenshots/frescopa-live-glassbox.png)
+
 - **Click `Add bundle to bag` (or `Bag (n)` in header)** → opens the Fréscopa mini-cart drawer with SKUs, quantities, 15% bundle savings, **Clear bag**, and **Checkout**.
 - **Click bottom-right `A2UI · Optel` dock** (presenter tools): switch **Cohort**, swap **Brand EDS ↔ Spectrum 2**, push a live **Governed Content Fragment price update**, or inspect live `viewblock` / `click` / `convert` events and AA/CJA XDM payloads.
 

@@ -270,9 +270,12 @@ export default async function decorate(block) {
     const compTypes = [...new Set([...surface.components.values()].map((c) => c.type))];
     const llmCfg = loadLlmConfig();
     const liveConnected = isLlmConfigured(llmCfg);
-    const jsonl = lastMessages.map((m) => JSON.stringify(m)).join('\n');
+    const displayedMsgs = activeLayout === 'live-llm' && liveLlmMessages?.length
+      ? liveLlmMessages
+      : lastMessages;
+    const jsonl = displayedMsgs.map((m) => JSON.stringify(m, null, 2)).join('\n');
 
-    glassBox.replaceChildren(
+    glassBox.replaceChildren(...[
       h(
         'div',
         { className: 'a2ui-gb-head' },
@@ -309,7 +312,7 @@ export default async function decorate(block) {
           'Connect Gemini / OpenAI / Worker',
         )
         : null,
-    );
+    ].filter(Boolean));
   }
 
   function renderIntentBar() {
