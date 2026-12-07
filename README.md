@@ -25,7 +25,8 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ![Fréscopa Coffee Finder and interactive Bag drawer](docs/screenshots/frescopa-demo.png)
 
-- **Type a request or click an intent chip right on the page** (`Gift under $200 + note`, `1-tap subscriber refill`, `Compare roasts`) → the live Fréscopa EDS page morphs into a new interactive flow (2-card Gift Set + gift-note input, 1-tap refill card + cadence selector, or roast comparison table) without pre-authoring 500 variants or letting an LLM emit raw HTML.
+- **Switch `Visitor cohort`** (`New Visitor`, `Returning Member`, `Pour-Over Enthusiast`) → watch the **full-bleed hero image and headline swap live** (`hero-1.jpg` → `cafe.jpg` / `bag.jpg` / `edit-1.jpg`) AND **A2UI inject or swap real catalog components** into the page (e.g., `Returning Member` replaces the discovery wizard with a Roaster's Circle `MetricStrip` + 1-Tap Refill Card + Delivery Cadence `ChoicePicker`).
+- **Type a request or click an intent chip** (`Gift under $200 + note`, `1-tap subscriber refill`, `Compare roasts`) → adapts Adobe OF1 `/api/generate` (when hosted on `*.of1.live`) or local governed composition to reshape the page live.
 - **Click brew tabs** (`Espresso`, `Pour-Over`, `Drip`, `Cold Brew`), **drag the daily cups slider**, and **toggle cards** → recalculates 15% multi-item savings from `/cms` prices in real time.
 - **Click `Add bundle to bag` (or `Bag (n)` in header)** → opens the Fréscopa mini-cart drawer with SKUs, quantities, 15% bundle savings, **Clear bag**, and **Checkout**.
 - **Click bottom-right `A2UI · Optel` dock** (presenter tools): switch **Cohort**, swap **Brand EDS ↔ Spectrum 2**, push a live **Governed Content Fragment price update**, or inspect live `viewblock` / `click` / `convert` events and AA/CJA XDM payloads.
@@ -38,7 +39,8 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ![SecurBank Mortgage and Rate Advisor](docs/screenshots/securbank-demo.png)
 
-- **Type a question or click an intent chip right inside the SecurBank card** (`Compare rates + callback`, `Compare all programs`, `Advisor callback form`) → morphs the calculator live into a side-by-side governed rate table and loan-officer callback form with zero hallucinated APRs.
+- **Switch `Visitor cohort`** (`First-Time Buyer`, `Refinance Saver`, `Move-Up Buyer`) → watch the **hero photography and copy personalize live** (`hero.webp` → `mortgage.webp` / `online.webp` / `cards.webp`) AND **A2UI structurally morph the card** (`Refinance Saver` replaces sliders with a governed 4-program `ComparisonTable` + Savings `MetricStrip`; `Move-Up Buyer` injects a Private Mortgage Banker Callback form).
+- **Type a question or click an intent chip** (`Compare rates + callback`, `Compare all programs`, `Advisor callback form`) → live composite layouts bound strictly to governed Content Fragment APRs.
 - **Click `Buy a home` / `Refinance` tabs and drag Property Value & Down Payment sliders** → recalculates loan amount, monthly P&I, and estimated total interest live via A2UI data bindings.
 - **Click `Get a mortgage offer`** → fires an A2UI `userAction` + AEM Optel `convert` checkpoint bound to the governed APR.
 - **Click bottom-right `A2UI · Optel` dock** → switch cohorts, push a live **30-Yr APR (%)** Content Fragment update across any active layout, or toggle `Brand EDS` ↔ `Spectrum 2`.

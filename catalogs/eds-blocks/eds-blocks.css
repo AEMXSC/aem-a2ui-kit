@@ -451,4 +451,50 @@
 .a2ui-eds .eds-fallback p { margin: 4px 0 0; color: #8c3800; }
 .a2ui-eds .eds-text { margin: 0; }
 .a2ui-eds .eds-divider { border: 0; border-top: 1px solid var(--eds-border); margin: 4px 0; }
+
+.a2ui-eds .eds-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.a2ui-eds .eds-metric {
+  background: var(--eds-bg);
+  border: 1px solid var(--eds-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.a2ui-eds .eds-metric-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--eds-muted);
+}
+
+.a2ui-eds .eds-metric-val {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--eds-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.a2ui-eds .eds-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--eds-border);
+  border-radius: 12px;
+  background: var(--eds-bg);
+  color: var(--eds-ink);
+  font: 500 0.95rem/1 var(--eds-font);
+}
+
+.a2ui-eds .eds-input:focus {
+  outline: 2px solid var(--eds-accent);
+  outline-offset: 1px;
+}
+
 .a2ui-eds :focus-visible { outline: 3px solid var(--eds-accent); outline-offset: 3px; }
