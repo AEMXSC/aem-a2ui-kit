@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AEM A2UI Starter Kit · EDS, Experience Workspace, Spectrum 2 & Optel</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --border: #dfe3ec;
+      --ink: #161922;
+      --muted: #525866;
+      --blue: #3b63fb;
+      --coffee: #a64b2a;
+      --bank: #0f52ba;
+      --green: #05834e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Adobe Clean', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 28px; }
+    .hero {
+      background: #111318;
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #93c5fd; font-weight: 700; }
+    .hero h1 { margin: 0; font-size: 2.15rem; line-height: 1.15; letter-spacing: -0.02em; }
+    .hero p { margin: 0; max-width: 720px; color: #d4d4d8; font-size: 1rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .pill { background: #1f2430; color: #e4e4e7; border: 1px solid #303647; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tag { display: inline-flex; width: fit-content; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .tag-coffee { background: #f9e8df; color: var(--coffee); }
+    .tag-bank { background: #e4eefc; color: var(--bank); }
+    .tag-s2 { background: #eef2ff; color: var(--blue); }
+    .card h2 { margin: 0; font-size: 1.2rem; }
+    .card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .card-foot { margin-top: auto; padding-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--blue); color: #ffffff; }
+    .btn-coffee { background: var(--coffee); color: #ffffff; }
+    .btn-bank { background: var(--bank); color: #ffffff; }
+    .btn-ghost { background: #f1f3f8; color: var(--ink); }
+    .matrix {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+    .matrix h3 { margin: 0 0 12px; font-size: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    code { background: #eef1f7; padding: 1px 5px; border-radius: 4px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <span class="eyebrow">AEM XSC · Open Starter Kit</span>
+      <h1>AEM A2UI Kit — EDS, Experience Workspace, Spectrum 2 &amp; Optel</h1>
+      <p>
+        Spec-compliant <strong>A2UI v0.9 / v1.0</strong> generative UI runtime with governed DA &amp; Content Fragment
+        hydration, hybrid EDS inline islands, dual <strong>EDS Blocks + Adobe Spectrum 2</strong> catalogs,
+        Experience Workspace built-in Agentic chat integration, and closed-loop <strong>AEM Operational Telemetry</strong>.
+      </p>
+      <div class="pills">
+        <span class="pill">Zero-Framework EDS Runtime</span>
+        <span class="pill">DA + Content Fragment Hydration</span>
+        <span class="pill">Experience Workspace Panel + Skill</span>
+        <span class="pill">Spectrum 2 &amp; EDS Catalogs</span>
+        <span class="pill">AEM Optel (sampleRUM)</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <span class="tag tag-coffee">Vertical 1 · Commerce (DA Sheet)</span>
+        <h2>Fréscopa Guided Coffee Finder</h2>
+        <p>
+          Hybrid EDS marketing page with an inline A2UI bundle builder hydrated from governed DA product inventory
+          (<code>/content/frescopa/products.json</code>). Switch live between EDS Blocks and Spectrum 2 renderers.
+        </p>
+        <div class="card-foot">
+          <a class="btn btn-coffee" href="./demos/frescopa.html">Launch Fréscopa Demo</a>
+          <a class="btn btn-ghost" href="./tools/a2ui-studio/studio.html?demo=1&preset=frescopa">Open in Studio</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="tag tag-bank">Vertical 2 · FSI (Content Fragments)</span>
+        <h2>SecurBank Regulated Rate Advisor</h2>
+        <p>
+          Hybrid EDS banking page with an inline A2UI mortgage calculator &amp; comparison matrix bound strictly to
+          approved AEM Content Fragment APRs and FDIC disclosures (<code>/content/securbank/rates.json</code>).
+        </p>
+        <div class="card-foot">
+          <a class="btn btn-bank" href="./demos/securbank.html">Launch SecurBank Demo</a>
+          <a class="btn btn-ghost" href="./tools/a2ui-studio/studio.html?demo=1&preset=securbank">Open in Studio</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="tag tag-s2">Experience Workspace · Spectrum 2</span>
+        <h2>A2UI Studio Side Panel</h2>
+        <p>
+          Drop-in Experience Workspace panel using <code>da.live/nx/utils/sdk.js</code>, Spectrum 2 styling, built-in
+          <strong>Workspace Agentic Chat</strong> handoff (<code>actions.setPrompt</code>), live CMS data binding,
+          guardrail testing, and AEM Optel telemetry.
+        </p>
+        <div class="card-foot">
+          <a class="btn btn-primary" href="./tools/a2ui-studio/studio.html?demo=1">Launch Studio (?demo=1)</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="matrix">
+      <h3>What This Kit Covers</h3>
+      <table>
+        <thead>
+          <tr><th>Gap Filled</th><th>Implementation in Repo</th><th>Key File</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. CMS-to-A2UI Hydration</strong></td>
+            <td>DA sheets + AEM Content Fragments → A2UI <code>updateDataModel</code> pointers</td>
+            <td><code>scripts/a2ui/cms-hydrator.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>2. Hybrid EDS + Experience Workspace</strong></td>
+            <td>Inline <code>a2ui-surface</code> EDS block + EW side panel + EW Agentic chat skill</td>
+            <td><code>blocks/a2ui-surface/</code> · <code>tools/a2ui-studio/</code></td>
+          </tr>
+          <tr>
+            <td><strong>3. Vertical Starter Demos</strong></td>
+            <td>Fréscopa Commerce Bundle Finder &amp; SecurBank Regulated Rate Advisor</td>
+            <td><code>demos/frescopa.html</code> · <code>demos/securbank.html</code></td>
+          </tr>
+          <tr>
+            <td><strong>4. Dual Catalogs + Optel Telemetry</strong></td>
+            <td>EDS Blocks + Adobe Spectrum 2 catalogs, guardrails, <code>sampleRUM</code> + XDM hook</td>
+            <td><code>catalogs/</code> · <code>scripts/a2ui/telemetry.js</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{
+  "total": 6,
+  "offset": 0,
+  "limit": 6,
+  ":type": "sheet",
+  "source": "da:/content/frescopa/products.json",
+  "data": [
+    {
+      "sku": "FR-ESP-01",
+      "title": "Autumn House Espresso",
+      "subtitle": "Velvety dark-medium roast dialed for rich crema and milk drinks.",
+      "category": "beans",
+      "brew": "espresso",
+      "roast": "dark",
+      "price": 22,
+      "badge": "Barista Favorite",
+      "notes": "Dark cocoa, Roasted hazelnut, Molasses",
+      "disclosure": "Small-batch roasted weekly in Portland. Governed price from DA sheet."
+    },
+    {
+      "sku": "FR-POU-02",
+      "title": "Highland Washed Ethiopia",
+      "subtitle": "Floral, tea-like single origin crafted for clean pour-over clarity.",
+      "category": "beans",
+      "brew": "pourover",
+      "roast": "light",
+      "price": 24,
+      "badge": "Single Origin",
+      "notes": "Bergamot, White peach, Jasmine",
+      "disclosure": "Direct-trade harvest lot #26-04. Governed price from DA sheet."
+    },
+    {
+      "sku": "FR-DRP-03",
+      "title": "Morning Ritual Blend",
+      "subtitle": "Balanced everyday cup built for drip brewers and crowd carafes.",
+      "category": "beans",
+      "brew": "drip",
+      "roast": "medium",
+      "price": 19,
+      "badge": "Best Seller",
+      "notes": "Caramel, Milk chocolate, Sweet orange",
+      "disclosure": "Rainforest Alliance certified. Governed price from DA sheet."
+    },
+    {
+      "sku": "FR-CLD-04",
+      "title": "Velvet Cold Steep Reserve",
+      "subtitle": "Low-acidity coarse-ground blend engineered for 16-hour cold extraction.",
+      "category": "beans",
+      "brew": "coldbrew",
+      "roast": "medium",
+      "price": 21,
+      "badge": "Zero Bitterness",
+      "notes": "Toffee, Vanilla bean, Cocoa nib",
+      "disclosure": "Nitrogen-flushed freshness seal. Governed price from DA sheet."
+    },
+    {
+      "sku": "FR-EQ-05",
+      "title": "Fréscopa Precision Burr Grinder",
+      "subtitle": "40-step stainless steel conical burrs for espresso through cold brew.",
+      "category": "gear",
+      "brew": "all",
+      "roast": "all",
+      "price": 168,
+      "badge": "Bundle Save 15%",
+      "notes": "40 grind steps, Anti-static chute, 2-yr warranty",
+      "disclosure": "Ships free with any bean subscription."
+    },
+    {
+      "sku": "FR-EQ-06",
+      "title": "Thermal Gooseneck Pour Kettle",
+      "subtitle": "Variable 1-degree PID control with built-in bloom stopwatch.",
+      "category": "gear",
+      "brew": "pourover",
+      "roast": "all",
+      "price": 118,
+      "badge": "Pairs with Pour-Over",
+      "notes": "PID temperature hold, 0.9L capacity, Matte terracotta",
+      "disclosure": "2-year Fréscopa care warranty included."
+    }
+  ]
+}

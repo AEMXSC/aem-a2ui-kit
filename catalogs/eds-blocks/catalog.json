@@ -1,0 +1,148 @@
+{
+  "catalogId": "urn:aem:catalog:eds-blocks:v1",
+  "name": "AEM EDS Blocks",
+  "version": "1.0.0",
+  "protocolVersion": "1.0",
+  "description": "Zero-framework, Lighthouse-100 AEM Edge Delivery Services component catalog for hybrid customer-facing pages (Fréscopa & SecurBank).",
+  "components": {
+    "Column": {
+      "category": "layout",
+      "description": "Vertical stack container matching EDS section rhythm.",
+      "props": { "gap": "sm|md|lg", "align": "start|center|stretch" }
+    },
+    "Row": {
+      "category": "layout",
+      "description": "Responsive CSS grid / flex row for cards and form groups.",
+      "props": { "columns": "number", "gap": "sm|md|lg", "wrap": "boolean" }
+    },
+    "Card": {
+      "category": "layout",
+      "description": "EDS Card surface with optional eyebrow, title, and highlight accent.",
+      "props": { "title": "string", "eyebrow": "string", "highlight": "boolean" }
+    },
+    "List": {
+      "category": "layout",
+      "description": "Iterates an array at a JSON Pointer path using a template child component.",
+      "required": ["items"],
+      "props": { "items": "array|pointer", "templateId": "string", "layout": "grid|stack" }
+    },
+    "Tabs": {
+      "category": "layout",
+      "description": "Accessible tabbed switcher bound to a JSON Pointer.",
+      "required": ["options"],
+      "props": { "options": "array", "value": "string|pointer", "bind": "pointer", "action": "object" }
+    },
+    "Divider": {
+      "category": "layout",
+      "description": "Subtle horizontal rule separating sections."
+    },
+    "Text": {
+      "category": "display",
+      "description": "Brand typography node (h1, h2, h3, body, caption, eyebrow, price).",
+      "required": ["text"],
+      "props": { "text": "string|pointer", "variant": "h1|h2|h3|body|caption|eyebrow|price" }
+    },
+    "Image": {
+      "category": "display",
+      "description": "Responsive EDS media image with mandatory alt text.",
+      "required": ["src", "alt"],
+      "props": { "src": "url|pointer", "alt": "string|pointer", "aspect": "16:9|4:3|1:1" }
+    },
+    "Badge": {
+      "category": "display",
+      "description": "Compact status or governance pill (e.g. Governed CF, Best Match, In Stock).",
+      "required": ["label"],
+      "props": { "label": "string|pointer", "tone": "neutral|accent|success|warning|info" }
+    },
+    "Hero": {
+      "category": "eds-block",
+      "description": "Compact inline EDS Hero banner for generative landing islands.",
+      "required": ["title"],
+      "props": { "eyebrow": "string", "title": "string", "subtitle": "string", "badge": "string" }
+    },
+    "ProductCard": {
+      "category": "commerce",
+      "description": "Governed commerce card bound to DA/CF product SKU, price, notes, and CTA.",
+      "required": ["title", "price"],
+      "props": {
+        "sku": "string", "title": "string", "subtitle": "string", "price": "number|string",
+        "badge": "string", "image": "url", "notes": "array", "selected": "boolean",
+        "actionLabel": "string", "action": "object"
+      }
+    },
+    "BundleSummary": {
+      "category": "commerce",
+      "description": "Live bundle subtotal, savings, and conversion CTA bar.",
+      "required": ["title", "total"],
+      "props": {
+        "title": "string", "itemsLabel": "string", "total": "number|string",
+        "savings": "string", "ctaLabel": "string", "action": "object"
+      }
+    },
+    "ComparisonTable": {
+      "category": "enterprise",
+      "description": "Structured comparison matrix for FSI rates, plans, or product specs.",
+      "required": ["columns", "rows"],
+      "props": { "caption": "string", "columns": "array", "rows": "array", "highlightColumn": "number" }
+    },
+    "QuoteCalculator": {
+      "category": "fsi",
+      "description": "Live financial estimate summary box driven by governed Content Fragment APRs.",
+      "required": ["headline", "primaryValue"],
+      "props": {
+        "headline": "string", "primaryValue": "string", "primaryLabel": "string",
+        "metrics": "array", "badge": "string", "ctaLabel": "string", "action": "object"
+      }
+    },
+    "MetricStrip": {
+      "category": "enterprise",
+      "description": "Horizontal KPI strip for product specs, loan terms, or telemetry.",
+      "required": ["items"],
+      "props": { "items": "array" }
+    },
+    "Disclaimer": {
+      "category": "governance",
+      "description": "Regulated compliance or CMS provenance footnote bound to governed content.",
+      "required": ["text"],
+      "props": { "text": "string", "source": "string" }
+    },
+    "Button": {
+      "category": "input",
+      "description": "Interactive action trigger emitting A2UI userAction & Optel checkpoints.",
+      "required": ["label"],
+      "props": { "label": "string", "variant": "primary|secondary|ghost", "action": "object" }
+    },
+    "TextField": {
+      "category": "input",
+      "description": "Text input bound to a JSON Pointer.",
+      "required": ["label"],
+      "props": { "label": "string", "placeholder": "string", "value": "string", "bind": "pointer" }
+    },
+    "ChoicePicker": {
+      "category": "input",
+      "description": "Interactive pill/chip selector bound to a JSON Pointer.",
+      "required": ["label", "options"],
+      "props": { "label": "string", "options": "array", "value": "string", "bind": "pointer", "action": "object" }
+    },
+    "Slider": {
+      "category": "input",
+      "description": "Numeric range slider with live formatted readout bound to a JSON Pointer.",
+      "required": ["label", "min", "max"],
+      "props": {
+        "label": "string", "min": "number", "max": "number", "step": "number",
+        "value": "number", "prefix": "string", "suffix": "string", "bind": "pointer", "action": "object"
+      }
+    },
+    "CheckBox": {
+      "category": "input",
+      "description": "Boolean toggle bound to a JSON Pointer.",
+      "required": ["label"],
+      "props": { "label": "string", "checked": "boolean", "bind": "pointer", "action": "object" }
+    },
+    "Fallback": {
+      "category": "guardrail",
+      "description": "Safe brand-compliant fallback rendered when an agent hallucinates an unapproved component.",
+      "props": { "originalType": "string", "reason": "string", "label": "string" }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@aemxsc/aem-a2ui-kit",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Production starter kit for Google A2UI (v0.9/v1.0) on AEM Edge Delivery Services, Experience Workspace, Adobe Spectrum 2, and AEM Operational Telemetry (Optel).",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "a2ui",
+    "aem",
+    "edge-delivery-services",
+    "experience-workspace",
+    "adobe-spectrum",
+    "optel",
+    "generative-ui"
+  ]
+}

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SecurBank · Hybrid AEM EDS + Regulated A2UI Rate Advisor</title>
+  <link rel="stylesheet" href="../catalogs/eds-blocks/eds-blocks.css" />
+  <link rel="stylesheet" href="../catalogs/spectrum/spectrum.css" />
+  <link rel="stylesheet" href="../blocks/a2ui-surface/a2ui-surface.css" />
+  <style>
+    body {
+      margin: 0;
+      background: #f4f7fb;
+      color: #0f2138;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .site-nav {
+      background: #0b1c33;
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .site-brand { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.04em; }
+    .site-brand span { color: #34d399; }
+    .site-links { display: flex; gap: 16px; font-size: 0.85rem; align-items: center; }
+    .site-links a { color: #bfdbfe; text-decoration: none; font-weight: 600; }
+    .site-links a:hover { text-decoration: underline; }
+    .page-shell { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 28px; }
+    .static-banner {
+      background: linear-gradient(125deg, #0b1c33 0%, #123c73 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 34px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .static-tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: #6ee7b7; font-weight: 700; }
+    .static-banner h1 { margin: 0; font-size: 2.05rem; line-height: 1.15; letter-spacing: -0.02em; }
+    .static-banner p { margin: 0; max-width: 660px; color: #dbeafe; line-height: 1.5; }
+    .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .trust-card { background: #ffffff; border: 1px solid #cfdbe8; border-radius: 12px; padding: 18px; }
+    .trust-card h3 { margin: 0 0 6px; font-size: 1rem; }
+    .trust-card p { margin: 0; font-size: 0.86rem; color: #4b5e76; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <nav class="site-nav">
+    <span class="site-brand">SECUR<span>BANK</span></span>
+    <div class="site-links">
+      <a href="../index.html">Kit Hub</a>
+      <a href="./frescopa.html">Fréscopa Commerce Demo</a>
+      <a href="../tools/a2ui-studio/studio.html?demo=1&preset=securbank">Open in EW A2UI Studio</a>
+    </div>
+  </nav>
+
+  <main class="page-shell">
+    <!-- Static CDN-cached EDS Hero Section -->
+    <section class="static-banner">
+      <span class="static-tag">Regulated FSI · Hybrid AEM EDS + Governed Content Fragments</span>
+      <h1>Transparent home financing, calculated from approved rates.</h1>
+      <p>
+        Agents assemble the interactive comparison UI via <strong>A2UI v1.0</strong>, while every APR, origination fee,
+        and FDIC disclosure is strictly bound to approved <strong>AEM Content Fragments</strong>.
+      </p>
+    </section>
+
+    <!-- Inline A2UI Surface Block -->
+    <section aria-label="Interactive Mortgage Advisor">
+      <div class="a2ui-surface">
+        <div><div>Preset</div><div>securbank</div></div>
+        <div><div>Catalog</div><div>eds-blocks</div></div>
+        <div><div>CMS Source</div><div>../content/securbank/rates.json</div></div>
+        <div><div>CMS Type</div><div>content-fragment</div></div>
+      </div>
+    </section>
+
+    <section class="trust-grid">
+      <article class="trust-card">
+        <h3>Zero Hallucinated APRs</h3>
+        <p>Rates and approval IDs come from <code>cf:/content/dam/securbank/rates</code>. Update the fragment once and every live A2UI surface updates.</p>
+      </article>
+      <article class="trust-card">
+        <h3>Catalog Compliance Guardrails</h3>
+        <p>Unapproved widgets and unsafe URLs are blocked at the renderer boundary and logged to AEM Operational Telemetry.</p>
+      </article>
+      <article class="trust-card">
+        <h3>Optel-Measured Conversion Lift</h3>
+        <p>Compare A2UI rate-lock conversion against static mortgage forms with <code>sampleRUM</code> checkpoints.</p>
+      </article>
+    </section>
+  </main>
+
+  <script type="module">
+    import decorate from '../blocks/a2ui-surface/a2ui-surface.js';
+    const block = document.querySelector('.a2ui-surface');
+    decorate(block);
+  </script>
+</body>
+</html>

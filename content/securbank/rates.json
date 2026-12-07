@@ -1,0 +1,75 @@
+{
+  "source": "cf:/content/dam/securbank/rates",
+  "publishedAt": "2026-12-01T14:00:00Z",
+  "approvalId": "LEGAL-2026-Q4-884",
+  "items": [
+    {
+      "id": "sb-fixed-30",
+      "model": "/conf/securbank/settings/dam/cfm/models/rate-product",
+      "variation": "master",
+      "fields": {
+        "code": "SB-MORT-30F",
+        "name": "30-Year Fixed Advantage",
+        "goal": "purchase",
+        "termYears": 30,
+        "apr": 6.125,
+        "originationFee": 995,
+        "minDownPercent": 5,
+        "badge": "Most Popular",
+        "highlight": "Predictable monthly principal & interest for life of loan."
+      }
+    },
+    {
+      "id": "sb-fixed-15",
+      "model": "/conf/securbank/settings/dam/cfm/models/rate-product",
+      "variation": "master",
+      "fields": {
+        "code": "SB-MORT-15F",
+        "name": "15-Year Equity Accelerator",
+        "goal": "refinance",
+        "termYears": 15,
+        "apr": 5.49,
+        "originationFee": 795,
+        "minDownPercent": 10,
+        "badge": "Lowest Interest",
+        "highlight": "Cut lifetime interest nearly in half with accelerated amortization."
+      }
+    },
+    {
+      "id": "sb-arm-7",
+      "model": "/conf/securbank/settings/dam/cfm/models/rate-product",
+      "variation": "master",
+      "fields": {
+        "code": "SB-MORT-7ARM",
+        "name": "7/6 Smart Hybrid ARM",
+        "goal": "purchase",
+        "termYears": 30,
+        "apr": 5.625,
+        "originationFee": 895,
+        "minDownPercent": 10,
+        "badge": "Lower Initial Payment",
+        "highlight": "Fixed for the first 7 years; ideal if you plan to move or refinance."
+      }
+    },
+    {
+      "id": "sb-refi-20",
+      "model": "/conf/securbank/settings/dam/cfm/models/rate-product",
+      "variation": "master",
+      "fields": {
+        "code": "SB-REFI-20F",
+        "name": "20-Year Streamline Refinance",
+        "goal": "refinance",
+        "termYears": 20,
+        "apr": 5.85,
+        "originationFee": 495,
+        "minDownPercent": 15,
+        "badge": "Reduced Fees",
+        "highlight": "Lower closing costs with 15-day appraisal waiver eligibility."
+      }
+    }
+  ],
+  "disclosures": {
+    "apr": "Rates shown are governed AEM Content Fragment values (Approval LEGAL-2026-Q4-884) as of Dec 1, 2026. Estimates exclude taxes, insurance, and HOA dues. Member FDIC. Equal Housing Lender.",
+    "lock": "45-day rate lock subject to credit underwriting and property appraisal."
+  }
+}

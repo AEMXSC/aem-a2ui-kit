@@ -1,0 +1,31 @@
+{
+  "catalogId": "urn:aem:catalog:spectrum:v1",
+  "name": "Adobe Spectrum 2",
+  "version": "1.0.0",
+  "protocolVersion": "1.0",
+  "description": "Adobe Spectrum 2 A2UI component catalog for Experience Workspace side panels, author previews, and internal enterprise workspaces.",
+  "components": {
+    "Column": { "category": "layout", "description": "Spectrum vertical stack with S2 spacing tokens." },
+    "Row": { "category": "layout", "description": "Spectrum responsive horizontal layout." },
+    "Card": { "category": "layout", "description": "Spectrum 2 Quiet/Outlined Card container." },
+    "List": { "category": "layout", "description": "Spectrum 2 bound collection renderer.", "required": ["items"] },
+    "Tabs": { "category": "layout", "description": "Spectrum 2 Tab list.", "required": ["options"] },
+    "Divider": { "category": "layout", "description": "Spectrum 2 Divider." },
+    "Text": { "category": "display", "description": "Adobe Clean Spectrum 2 typography scale.", "required": ["text"] },
+    "Image": { "category": "display", "description": "Spectrum 2 Asset frame.", "required": ["src", "alt"] },
+    "Badge": { "category": "display", "description": "Spectrum 2 Semantic Badge (positive, informative, notice, neutral).", "required": ["label"] },
+    "Hero": { "category": "spectrum", "description": "Spectrum 2 Workspace header banner.", "required": ["title"] },
+    "ProductCard": { "category": "spectrum", "description": "Spectrum 2 Asset/Product preview card with selection state.", "required": ["title", "price"] },
+    "BundleSummary": { "category": "spectrum", "description": "Spectrum 2 Action Bar summary with primary accent CTA.", "required": ["title", "total"] },
+    "ComparisonTable": { "category": "spectrum", "description": "Spectrum 2 Data Table with column emphasis.", "required": ["columns", "rows"] },
+    "QuoteCalculator": { "category": "spectrum", "description": "Spectrum 2 Metric Panel with governed rate callout.", "required": ["headline", "primaryValue"] },
+    "MetricStrip": { "category": "spectrum", "description": "Spectrum 2 KPI meter strip.", "required": ["items"] },
+    "Disclaimer": { "category": "governance", "description": "Spectrum 2 Inline Alert / Governance provenance banner.", "required": ["text"] },
+    "Button": { "category": "input", "description": "Spectrum 2 Accent / Primary / Secondary Button.", "required": ["label"] },
+    "TextField": { "category": "input", "description": "Spectrum 2 Textfield.", "required": ["label"] },
+    "ChoicePicker": { "category": "input", "description": "Spectrum 2 Action Group / Segmented selector.", "required": ["label", "options"] },
+    "Slider": { "category": "input", "description": "Spectrum 2 Slider with live value readout.", "required": ["label", "min", "max"] },
+    "CheckBox": { "category": "input", "description": "Spectrum 2 Checkbox.", "required": ["label"] },
+    "Fallback": { "category": "guardrail", "description": "Spectrum 2 Notice Alert rendered when guardrail blocks an unapproved component." }
+  }
+}

@@ -1,0 +1,5 @@
+.*
+*.md
+package.json
+test/*
+scripts/dev-server.mjs
