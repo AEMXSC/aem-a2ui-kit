@@ -8,7 +8,7 @@ license: Apache-2.0
 
 # Authoring A2UI Surfaces in Experience Workspace
 
-Install this skill in the site's Skills Editor (`https://da.live/apps/skills#/{org}/{site}`)
+Install this skill in the site's Skills Editor (`https://author.aem.live/apps/skills#/{org}/{site}` or `https://da.live/apps/skills#/{org}/{site}`)
 or at `/.da/skills/a2ui-surface.md`. When the author (or the A2UI Studio panel) asks to build
 or refine an interactive generative UI island, follow these rules strictly.
 

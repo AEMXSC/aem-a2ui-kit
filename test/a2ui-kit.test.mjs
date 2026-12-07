@@ -25,6 +25,7 @@ import {
   handlePresetAction,
 } from '../scripts/a2ui/presets.js';
 import { installIntoSite } from '../bin/install.mjs';
+import { detectWorkspaceOrigin, workspaceUrls } from '../scripts/a2ui/ew-host.js';
 import {
   createOptelTelemetry,
   OPTEL_CHECKPOINTS,
@@ -284,4 +285,21 @@ test('plain-html hydrator + cohorts + installer dry-run', async () => {
   assert.equal(dry.dryRun, true);
   assert.ok(dry.files.some((f) => f.replace(/\\/g, '/') === 'blocks/a2ui-surface/a2ui-surface.js'));
   assert.ok(dry.files.some((f) => f.replace(/\\/g, '/') === 'skills/a2ui-surface/SKILL.md'));
+
+  // Host detection stays on author.aem.live or da.live
+  assert.equal(
+    detectWorkspaceOrigin({ ancestorOrigins: ['https://author.aem.live'] }),
+    'https://author.aem.live',
+  );
+  assert.equal(
+    detectWorkspaceOrigin({ referrer: 'https://da.live/canvas#/aemxsc/aem-a2ui-kit/index' }),
+    'https://da.live',
+  );
+  assert.equal(
+    detectWorkspaceOrigin({ search: '?host=author.aem.live' }),
+    'https://author.aem.live',
+  );
+  const urls = workspaceUrls('https://author.aem.live', { org: 'aemxsc', site: 'aem-a2ui-kit', path: '/frescopa' });
+  assert.equal(urls.sdk, 'https://author.aem.live/nx/utils/sdk.js');
+  assert.equal(urls.canvas, 'https://author.aem.live/canvas#/aemxsc/aem-a2ui-kit/frescopa');
 });

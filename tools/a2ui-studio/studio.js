@@ -8,6 +8,7 @@
  * and AEM Operational Telemetry (Optel) for live + synthetic performance analysis.
  */
 import { createSurfaceStore, parseJsonl } from '../../scripts/a2ui/protocol.js';
+import { detectWorkspaceOrigin, workspaceUrls } from '../../scripts/a2ui/ew-host.js';
 import { renderSurface, h } from '../../scripts/a2ui/render-engine.js';
 import { hydrateFromCms, hydrateFromPlainHtml } from '../../scripts/a2ui/cms-hydrator.js';
 import {
@@ -27,14 +28,13 @@ import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
 import { createSpectrumWidgets } from '../../catalogs/spectrum/renderer.js';
 
 const BASE = new URL('../../', import.meta.url);
-const SDK_URL = 'https://da.live/nx/utils/sdk.js';
 const SDK_TIMEOUT_MS = 1800;
 
-async function connectWorkspaceSdk() {
+async function connectWorkspaceSdk(sdkUrl) {
   if (typeof window === 'undefined' || window.parent === window) return null;
   try {
     const mod = await Promise.race([
-      import(SDK_URL),
+      import(sdkUrl),
       new Promise((resolve) => setTimeout(() => resolve(null), SDK_TIMEOUT_MS)),
     ]);
     if (!mod?.default) return null;
@@ -76,7 +76,12 @@ async function init() {
   const live = document.getElementById('ew-live');
   const params = new URLSearchParams(window.location.search);
 
-  const sdk = await connectWorkspaceSdk();
+  const wsOrigin = detectWorkspaceOrigin({
+    ancestorOrigins: [...(window.location.ancestorOrigins || [])],
+    referrer: document.referrer,
+    search: window.location.search,
+  });
+  const sdk = await connectWorkspaceSdk(`${wsOrigin}/nx/utils/sdk.js`);
   const embedded = Boolean(sdk);
   const actions = sdk?.actions ?? {};
   const context = sdk?.context ?? {
@@ -84,6 +89,11 @@ async function init() {
     site: params.get('site') || 'aem-a2ui-kit',
     path: params.get('path') || '/demos/frescopa',
   };
+  const ewLinks = workspaceUrls(wsOrigin, {
+    org: context.org,
+    site: context.site || context.repo,
+    path: context.path,
+  });
 
   const [edsCatalog, spectrumCatalog] = await Promise.all([
     fetch(new URL('catalogs/eds-blocks/catalog.json', BASE)).then((r) => r.json()),
@@ -347,6 +357,12 @@ async function init() {
         h('button', { type: 'button', className: 'ew-btn ew-btn-secondary', onClick: insertIntoDaPage }, 'Insert Block on Page'),
         h('button', { type: 'button', className: 'ew-btn ew-btn-secondary', onClick: saveSurfaceToDa }, 'Save JSONL to DA'),
         h('button', { type: 'button', className: 'ew-btn ew-btn-warn', onClick: injectHallucination }, 'Test Hallucination Guardrail'),
+        h('a', {
+          className: 'ew-btn ew-btn-secondary',
+          href: ewLinks.skills,
+          target: '_blank',
+          rel: 'noopener',
+        }, 'EW Skills Editor ↗'),
         h('a', {
           className: 'ew-btn ew-btn-secondary',
           href: `../../demos/${state.preset}.html`,

@@ -47,13 +47,13 @@ npx github:AEMXSC/aem-a2ui-kit install --dry-run
 npx github:AEMXSC/aem-a2ui-kit install
 ```
 
-## Add to Experience Workspace (DA)
+## Add to Experience Workspace (`author.aem.live` / `da.live`)
 
 1. **Panel (`library` sheet in DA config):**
    - Title: `A2UI Studio`
-   - Path: `https://aemxsc.github.io/aem-a2ui-kit/tools/a2ui-studio/studio.html` (or `https://main--aem-a2ui-kit--aemxsc.aem.page/tools/a2ui-studio/studio.html` once AEM Code Sync is connected; append `?demo=1` for zero-config demos)
+   - Path: `https://main--aem-a2ui-kit--aemxsc.aem.page/tools/a2ui-studio/studio.html` (auto-detects `author.aem.live` vs `da.live` for the EW SDK and workspace links; append `?demo=1` for standalone demos)
 2. **Built-in Agentic Chat Skill:**
-   - Open `https://da.live/apps/skills#/{org}/{site}` and paste `skills/a2ui-surface/SKILL.md` (or upload to `/.da/skills/a2ui-surface.md` and approve in the `skills` sheet).
+   - Open `https://author.aem.live/apps/skills#/{org}/{site}` (or `https://da.live/apps/skills#/{org}/{site}`) and paste `skills/a2ui-surface/SKILL.md` (or upload to `/.da/skills/a2ui-surface.md` and approve in the `skills` sheet).
 3. **Author an inline A2UI island on any DA page (supports DA sheets, Content Fragments, Adobe Commerce Catalog Service, or live `.plain.html` blocks + Cohorts):**
 
 | A2UI Surface | |
