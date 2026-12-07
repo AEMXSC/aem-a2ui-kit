@@ -59,7 +59,7 @@ body[data-brand='securbank'] .hero.block .hero-media::after {
 
 body[data-brand='securbank'] .hero.block .hero-inner {
   max-width: 1280px;
-  padding: 64px 24px 120px;
+  padding: 56px 24px 96px;
 }
 
 .hero.block .hero-copy {

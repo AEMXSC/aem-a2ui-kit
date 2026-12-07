@@ -197,36 +197,33 @@
     }
 
     .sb-follow {
-      display: grid;
-      grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
-      gap: 28px;
-      margin-top: -124px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      margin-top: -44px;
       position: relative;
       z-index: 2;
-      align-items: start;
-    }
-
-    @media (max-width: 920px) {
-      .sb-follow { grid-template-columns: 1fr; margin-top: -64px; }
     }
 
     .sb-calc-card {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
       background: #ffffff;
       border: 1px solid #e2e1e8;
       border-radius: 28px;
-      padding: 28px;
+      padding: 28px 32px;
       box-shadow: 0 24px 60px -30px rgba(2, 97, 105, 0.32);
     }
 
+    .sb-calc-card:has(.a2ui-stage.has-glassbox) {
+      max-width: 1180px;
+    }
+
     .sb-trust-col {
-      margin-top: 124px;
       display: flex;
       flex-direction: column;
       gap: 20px;
-    }
-
-    @media (max-width: 920px) {
-      .sb-trust-col { margin-top: 0; }
     }
 
     .sb-trust-grid {
