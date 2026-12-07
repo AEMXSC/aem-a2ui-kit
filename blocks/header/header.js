@@ -67,7 +67,7 @@ export default function decorate(block) {
         <a href="/frescopa">Fréscopa</a>
         <a href="/securbank">SecurBank</a>
         <a href="/spectrum">Spectrum 2</a>
-        <a href="/tools/a2ui-studio/studio.html?demo=1">EW Studio</a>
+        <a href="/tools/a2ui-studio/studio.html?demo=1">Experience Workspace Panel</a>
         <a href="https://github.com/AEMXSC/aem-a2ui-kit" target="_blank" rel="noopener">GitHub</a>
       </div>
     </nav>`;

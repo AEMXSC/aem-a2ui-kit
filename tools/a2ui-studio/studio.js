@@ -287,7 +287,7 @@ async function init() {
     });
     if (typeof actions.sendHTML === 'function') {
       actions.sendHTML(html);
-      notify('success', 'Inserted A2UI Surface block onto the active DA page.');
+      notify('success', 'Inserted A2UI Surface block onto the active Experience Workspace page.');
     } else if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(html);
       notify('info', 'Standalone mode: DA block markup copied to clipboard.');
@@ -305,7 +305,7 @@ async function init() {
           { method: 'POST', body: form },
         );
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        notify('success', `Saved surface stream to DA (${path}).`);
+        notify('success', `Saved surface stream to Experience Workspace (${path}).`);
       } catch (err) {
         notify('warn', `Could not save to DA: ${err.message}`);
       }
@@ -355,7 +355,7 @@ async function init() {
         { className: 'ew-toolbar' },
         h('button', { type: 'button', className: 'ew-btn ew-btn-accent', onClick: sendToWorkspaceChat }, 'Ask EW Agentic Chat'),
         h('button', { type: 'button', className: 'ew-btn ew-btn-secondary', onClick: insertIntoDaPage }, 'Insert Block on Page'),
-        h('button', { type: 'button', className: 'ew-btn ew-btn-secondary', onClick: saveSurfaceToDa }, 'Save JSONL to DA'),
+        h('button', { type: 'button', className: 'ew-btn ew-btn-secondary', onClick: saveSurfaceToDa }, 'Save JSONL to EW'),
         h('button', { type: 'button', className: 'ew-btn ew-btn-warn', onClick: injectHallucination }, 'Test Hallucination Guardrail'),
         h('a', {
           className: 'ew-btn ew-btn-secondary',
@@ -624,7 +624,7 @@ async function init() {
         h(
           'div',
           { className: 'ew-title-group' },
-          h('h1', { className: 'ew-title' }, 'A2UI Studio'),
+          h('h1', { className: 'ew-title' }, 'A2UI Panel'),
           h('span', { className: `ew-pill ${embedded ? 'is-live' : 'is-demo'}` }, embedded ? 'Experience Workspace Connected' : 'Standalone Demo Mode'),
           h('span', { className: 'ew-pill' }, `${context.org}/${context.site}`),
         ),
@@ -679,7 +679,7 @@ async function init() {
         { className: 'ew-tabs', role: 'tablist' },
         [
           ['surface', 'Surface & Agentic'],
-          ['cms', 'CMS & Commerce Data'],
+          ['cms', 'Structured Content & Commerce'],
           ['catalog', 'Catalog & Guardrails'],
           ['optel', 'AEM Optel Telemetry'],
         ].map(([id, label]) => h('button', {

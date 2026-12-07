@@ -101,6 +101,57 @@ main .section.s2-hero-card p:last-child a:first-child {
 
 main .section.s2-hero-card p:last-child a:hover { opacity: 0.9; text-decoration: none; }
 
+/* Spectrum 2 Why A2UI 3-up Value Prop Grid */
+.why-grid.block {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 860px) {
+  .why-grid.block { grid-template-columns: 1fr; }
+}
+
+.why-grid.block > div {
+  background: #ffffff;
+  border: 1px solid #e1e1e1;
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.why-grid.block > div > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.why-grid.block p:first-child {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #3b63fb;
+  margin: 0;
+}
+
+.why-grid.block h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #131313;
+}
+
+.why-grid.block p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #505050;
+  line-height: 1.55;
+}
+
 /* Spectrum 2 Demo Cards Grid */
 .demo-cards.block {
   display: grid;
