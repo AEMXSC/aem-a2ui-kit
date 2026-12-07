@@ -29,7 +29,13 @@ import {
   getCohortProfile,
   buildCohortStructuralMessages,
 } from '../../scripts/a2ui/cohort-experiences.js';
-import { queryOf1OrCompose } from '../../scripts/a2ui/of1-adapter.js';
+import { validateSurface } from '../../scripts/a2ui/guardrails.js';
+import {
+  loadLlmConfig,
+  saveLlmConfig,
+  isLlmConfigured,
+  generateLiveA2uiSurface,
+} from '../../scripts/a2ui/live-llm.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS } from '../../scripts/a2ui/telemetry.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
 
@@ -55,6 +61,8 @@ export default async function decorate(block) {
     cmsData: null,
     surfaceId: initialBrand === 'securbank' ? 'securbank-quote' : 'frescopa-finder',
     messages: [],
+    liveLlmMessages: null,
+    isComposing: false,
     banner: '',
     sheetOpen: false,
     bagItems: new Map(),
@@ -76,7 +84,10 @@ export default async function decorate(block) {
     store.applyMany(baseMsgs);
     const msgs = [...baseMsgs];
 
-    if (layout !== 'default') {
+    if (layout === 'live-llm' && Array.isArray(state.liveLlmMessages) && state.liveLlmMessages.length) {
+      store.applyMany(state.liveLlmMessages);
+      msgs.push(...state.liveLlmMessages);
+    } else if (layout !== 'default') {
       const surface = store.get(state.surfaceId);
       const composed = composeIntentLayout({
         brand: state.brand,
@@ -133,33 +144,53 @@ export default async function decorate(block) {
   }
 
   async function runIntent(promptText, explicitMode = null) {
-    const surface = store.get(state.surfaceId);
-    const result = await queryOf1OrCompose({
-      brand: state.brand,
-      prompt: promptText,
-      explicitMode,
-      cmsData: state.cmsData,
-      monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
-      baseUrl: BASE,
-    });
     state.promptText = promptText;
-    const mode = result.mode || 'default';
-    rebuildSurface(state.cohort, mode, promptText);
-    state.banner = mode === 'default'
-      ? 'Restored default screen.'
-      : result.summary || (state.view === 'sync'
+    if (explicitMode === 'default') {
+      state.liveLlmMessages = null;
+      rebuildSurface(state.cohort, 'default', '');
+      state.banner = 'Restored default screen.';
+      render();
+      return;
+    }
+
+    const surface = store.get(state.surfaceId);
+    state.isComposing = true;
+    render();
+    try {
+      const result = await generateLiveA2uiSurface({
+        brand: state.brand,
+        prompt: promptText,
+        explicitMode,
+        surfaceId: state.surfaceId,
+        catalog: catalogDef,
+        cmsData: state.cmsData,
+        monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
+        baseUrl: BASE.href,
+      });
+      state.isComposing = false;
+      const mode = result.mode || 'default';
+      state.liveLlmMessages = mode === 'live-llm' ? result.messages : null;
+      rebuildSurface(state.cohort, mode, promptText);
+      state.banner = result.summary || (state.view === 'sync'
         ? 'Updated both Web and Mobile screen layouts from one A2UI JSONL stream.'
         : 'Updated the mobile app screen layout via A2UI JSONL with no App Store release.');
-    telemetry.record(OPTEL_CHECKPOINTS.SURFACE, {
-      surfaceId: state.surfaceId,
-      source: `${result.source}:mobile:${mode}`,
-      target: catalogDef.catalogId,
-    });
-    render();
+      telemetry.record(OPTEL_CHECKPOINTS.SURFACE, {
+        surfaceId: state.surfaceId,
+        source: `${result.source}:mobile:${mode}`,
+        target: catalogDef.catalogId,
+        latencyMs: result.latencyMs || 0,
+      });
+      render();
+    } catch (err) {
+      state.isComposing = false;
+      state.banner = `Live AI error: ${err.message}`;
+      render();
+    }
   }
 
   function applyCohort(cohortId) {
     state.promptText = '';
+    state.liveLlmMessages = null;
     const profile = getCohortProfile(state.brand, cohortId, BASE);
     rebuildSurface(cohortId, 'default', '');
     state.banner = profile.changeSummary;
@@ -486,26 +517,37 @@ export default async function decorate(block) {
       ),
     );
 
+    const llmCfg = loadLlmConfig();
+    const liveConnected = isLlmConfigured(llmCfg);
+    let llmProvider = llmCfg.provider === 'none' ? 'gemini' : llmCfg.provider;
+    let llmKey = llmCfg.apiKey || '';
+    let llmEndpoint = llmCfg.endpoint || '';
+
     const intentForm = h(
       'form',
       {
         className: 'mob-intent-form',
         onSubmit: (e) => {
           e.preventDefault();
-          if (state.promptText.trim()) runIntent(state.promptText.trim());
+          if (state.promptText.trim() && !state.isComposing) runIntent(state.promptText.trim());
         },
       },
       h('input', {
         type: 'text',
         className: 'mob-intent-input',
         value: state.promptText,
+        disabled: state.isComposing,
         'aria-label': 'Customer request',
-        placeholder: isBank
-          ? 'Ask SecurBank — e.g. "compare 15-yr vs 30-yr and book a call"'
-          : 'Ask Fréscopa — e.g. "giftable pour-over under $200 with a note"',
+        placeholder: liveConnected
+          ? (isBank
+            ? 'Ask anything live — e.g. "Compare 15-yr vs 30-yr for $650k and ask my credit tier"'
+            : 'Ask anything live — e.g. "Light roasts under $25 and a form asking what grinder I own"')
+          : (isBank
+            ? 'Ask SecurBank — e.g. "compare 15-yr vs 30-yr and book a call"'
+            : 'Ask Fréscopa — e.g. "giftable pour-over under $200 with a note"'),
         onInput: (e) => { state.promptText = e.target.value; },
       }),
-      h('button', { type: 'submit', className: 'mob-btn-accent' }, state.view === 'sync' ? 'Update both' : 'Update app'),
+      h('button', { type: 'submit', className: 'mob-btn-accent', disabled: state.isComposing }, state.isComposing ? 'Composing…' : (state.view === 'sync' ? 'Update both' : 'Update app')),
     );
 
     const intentChips = h(
@@ -514,7 +556,7 @@ export default async function decorate(block) {
       intents.map((item) => h('button', {
         type: 'button',
         className: `mob-chip ${state.layout === item.id ? 'is-active' : ''}`,
-        onClick: () => runIntent(item.prompt, item.id),
+        onClick: () => runIntent(item.prompt, liveConnected ? null : item.id),
       }, item.label)),
       state.layout !== 'default'
         ? h('button', { type: 'button', className: 'mob-link-reset', onClick: () => runIntent('', 'default') }, 'Reset screen')
@@ -569,17 +611,74 @@ export default async function decorate(block) {
       ),
       h(
         'details',
-        { className: 'mob-details' },
-        h('summary', { className: 'mob-summary' }, h('span', {}, 'A2UI JSONL stream and Optel telemetry'), h('span', { style: 'font-size:12px;color:#6e6e6e;' }, `${summary.totalEvents} events`)),
+        { className: 'mob-details', open: liveConnected || state.layout === 'live-llm' },
+        h(
+          'summary',
+          { className: 'mob-summary' },
+          h('span', {}, `Live AI agent (${liveConnected ? llmCfg.provider : 'BYOK / Worker'}), A2UI JSONL stream, and Optel`),
+          h('span', { style: 'font-size:12px;color:#6e6e6e;' }, `${summary.totalEvents} events`),
+        ),
         h(
           'div',
           { className: 'mob-details-body' },
           h(
             'div',
+            { className: 'mob-chips' },
+            ['gemini', 'openai', 'worker'].map((p) => h('button', {
+              type: 'button',
+              className: `mob-chip ${llmProvider === p ? 'is-active' : ''}`,
+              onClick: () => {
+                saveLlmConfig({ provider: p, apiKey: llmKey, endpoint: llmEndpoint });
+                render();
+              },
+            }, p === 'gemini' ? 'Gemini (BYOK)' : (p === 'openai' ? 'OpenAI (BYOK)' : 'Cloudflare Worker'))),
+          ),
+          h(
+            'div',
+            { className: 'mob-cf-row' },
+            llmProvider === 'worker'
+              ? h('input', {
+                type: 'url',
+                className: 'mob-intent-input',
+                style: 'height:36px;',
+                placeholder: 'https://aem-a2ui-agent.<subdomain>.workers.dev',
+                value: llmEndpoint,
+                onInput: (e) => { llmEndpoint = e.target.value; },
+              })
+              : h('input', {
+                type: 'password',
+                className: 'mob-intent-input',
+                style: 'height:36px;',
+                placeholder: llmProvider === 'gemini' ? 'Paste Gemini API key (session only)' : 'Paste OpenAI API key (session only)',
+                value: llmKey,
+                onInput: (e) => { llmKey = e.target.value; },
+              }),
+            h('button', {
+              type: 'button',
+              className: 'mob-btn-accent',
+              style: 'height:36px;',
+              onClick: () => {
+                saveLlmConfig({ provider: llmProvider, apiKey: llmKey, endpoint: llmEndpoint });
+                state.banner = `Connected live ${llmProvider} AI agent (stored in sessionStorage only). Type any request above.`;
+                render();
+              },
+            }, 'Connect'),
+            liveConnected ? h('button', {
+              type: 'button',
+              className: 'mob-btn-sec',
+              onClick: () => {
+                saveLlmConfig({ provider: 'none' });
+                state.banner = 'Disconnected live AI key — using local demo composer.';
+                render();
+              },
+            }, 'Clear') : null,
+          ),
+          h(
+            'div',
             { className: 'mob-kpi-grid' },
             h('div', { className: 'mob-kpi' }, h('span', { className: 'mob-kpi-label' }, 'Active widgets'), h('span', { className: 'mob-kpi-val' }, surface?.components?.size || 0)),
+            h('div', { className: 'mob-kpi' }, h('span', { className: 'mob-kpi-label' }, 'Guardrail issues'), h('span', { className: 'mob-kpi-val' }, surface ? validateSurface(surface, catalogDef).stats.fallbacks : 0)),
             h('div', { className: 'mob-kpi' }, h('span', { className: 'mob-kpi-label' }, 'Optel events'), h('span', { className: 'mob-kpi-val' }, summary.totalEvents)),
-            h('div', { className: 'mob-kpi' }, h('span', { className: 'mob-kpi-label' }, 'Conversions'), h('span', { className: 'mob-kpi-val' }, summary.conversions)),
           ),
           h('pre', { className: 'mob-pre' }, jsonlText),
           h(

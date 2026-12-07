@@ -1,0 +1,8 @@
+name = "aem-a2ui-agent"
+main = "index.js"
+compatibility_date = "2025-11-01"
+
+# Set one secret via CLI (never commit keys):
+#   npx wrangler secret put GEMINI_API_KEY
+#   # or:
+#   npx wrangler secret put OPENAI_API_KEY

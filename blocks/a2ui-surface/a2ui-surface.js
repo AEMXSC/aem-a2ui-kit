@@ -25,7 +25,13 @@ import {
   getCohortProfile,
   buildCohortStructuralMessages,
 } from '../../scripts/a2ui/cohort-experiences.js';
-import { queryOf1OrCompose } from '../../scripts/a2ui/of1-adapter.js';
+import { validateSurface } from '../../scripts/a2ui/guardrails.js';
+import {
+  loadLlmConfig,
+  saveLlmConfig,
+  isLlmConfigured,
+  generateLiveA2uiSurface,
+} from '../../scripts/a2ui/live-llm.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS, toAepXdmPreview } from '../../scripts/a2ui/telemetry.js';
 import { addToCommerceCart, fetchCommerceProducts } from '../../scripts/a2ui/commerce-bridge.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
@@ -93,9 +99,11 @@ export default async function decorate(block) {
   const statusBanner = h('div', { className: 'a2ui-block-toast', role: 'status', 'aria-live': 'polite' });
   const intentBar = h('div', { className: 'a2ui-intent-bar', 'data-brand': cfg.preset });
   const surfaceMount = h('div', { className: 'a2ui-block-mount' });
+  const glassBox = h('aside', { className: 'a2ui-glassbox', hidden: true, 'aria-label': 'Live A2UI v1.0 JSONL stream' });
+  const stageWrap = h('div', { className: 'a2ui-stage' }, surfaceMount, glassBox);
 
   block.classList.add('a2ui-surface-block');
-  block.replaceChildren(intentBar, surfaceMount, statusBanner);
+  block.replaceChildren(intentBar, stageWrap, statusBanner);
 
   // Discreet floating Adobe Spectrum 2 Presenter Dock (zero chrome on the customer UI itself)
   let drawerOpen = false;
@@ -131,6 +139,10 @@ export default async function decorate(block) {
   let activePrompt = '';
   let lastMessages = [];
   let hydratedData = null;
+  let glassBoxOpen = new URLSearchParams(window.location.search).get('glass') === '1';
+  let isComposing = false;
+  let lastGenMeta = { providerLabel: 'Local demo', latencyMs: 0, source: 'local' };
+  let liveLlmMessages = null;
 
   function personalizePageHero(cohortId) {
     const profile = getCohortProfile(cfg.preset, cohortId, BASE);
@@ -164,7 +176,10 @@ export default async function decorate(block) {
     store.applyMany(baseMsgs);
     const msgs = [...baseMsgs];
 
-    if (activeLayout !== 'default') {
+    if (activeLayout === 'live-llm' && Array.isArray(liveLlmMessages) && liveLlmMessages.length) {
+      store.applyMany(liveLlmMessages);
+      msgs.push(...liveLlmMessages);
+    } else if (activeLayout !== 'default') {
       const surface = store.get(activeSurfaceId);
       const composed = composeIntentLayout({
         brand: cfg.preset,
@@ -196,32 +211,114 @@ export default async function decorate(block) {
 
   async function applyIntent(promptText, explicitMode = null) {
     const surface = store.get(activeSurfaceId);
-    const result = await queryOf1OrCompose({
-      brand: cfg.preset,
-      prompt: promptText,
-      explicitMode,
-      cmsData: hydratedData,
-      monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
-      baseUrl: BASE,
-    });
+    const catalog = activeCatalogKind === 'spectrum' ? spectrumCatalog : edsCatalog;
     activePrompt = promptText;
-    activeLayout = result.mode || 'default';
-    rebuildSurface(activeCohort, activeLayout, activePrompt);
-    telemetry.record(OPTEL_CHECKPOINTS.SURFACE_RENDER, {
-      surfaceId: activeSurfaceId,
-      source: `${result.source}:web:${activeLayout}`,
-      target: activeCatalogKind,
-    });
-    paint(true);
-    if (activeLayout !== 'default') {
-      showToast(result.summary || 'View updated with governed AEM components.');
+
+    if (explicitMode === 'default') {
+      activeLayout = 'default';
+      liveLlmMessages = null;
+      lastGenMeta = { providerLabel: 'Default view', latencyMs: 0, source: 'local' };
+      rebuildSurface(activeCohort, 'default', '');
+      paint(true);
+      return;
     }
+
+    isComposing = true;
+    renderIntentBar();
+    try {
+      const result = await generateLiveA2uiSurface({
+        brand: cfg.preset,
+        prompt: promptText,
+        explicitMode,
+        surfaceId: activeSurfaceId,
+        catalog,
+        cmsData: hydratedData,
+        monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
+        baseUrl: BASE.href,
+      });
+      isComposing = false;
+      activeLayout = result.mode || 'default';
+      liveLlmMessages = result.mode === 'live-llm' ? result.messages : null;
+      lastGenMeta = {
+        providerLabel: result.providerLabel || 'Local demo',
+        latencyMs: result.latencyMs || 0,
+        source: result.source || 'local',
+      };
+      rebuildSurface(activeCohort, activeLayout, activePrompt);
+      telemetry.record(OPTEL_CHECKPOINTS.SURFACE_RENDER, {
+        surfaceId: activeSurfaceId,
+        source: `${result.source}:web:${activeLayout}`,
+        target: activeCatalogKind,
+        latencyMs: result.latencyMs || 0,
+      });
+      paint(true);
+      if (result.summary) showToast(result.summary);
+    } catch (err) {
+      isComposing = false;
+      renderIntentBar();
+      showToast(`Live AI error: ${err.message}`);
+    }
+  }
+
+  function renderGlassBox(surface) {
+    stageWrap.classList.toggle('has-glassbox', glassBoxOpen);
+    glassBox.hidden = !glassBoxOpen;
+    if (!glassBoxOpen || !surface) return;
+
+    const catalog = activeCatalogKind === 'spectrum' ? spectrumCatalog : edsCatalog;
+    const check = validateSurface(surface, catalog);
+    const compTypes = [...new Set([...surface.components.values()].map((c) => c.type))];
+    const llmCfg = loadLlmConfig();
+    const liveConnected = isLlmConfigured(llmCfg);
+    const jsonl = lastMessages.map((m) => JSON.stringify(m)).join('\n');
+
+    glassBox.replaceChildren(
+      h(
+        'div',
+        { className: 'a2ui-gb-head' },
+        h('strong', {}, 'Live A2UI v1.0 stream'),
+        h('span', { className: `a2ui-gb-badge ${liveConnected ? 'is-live' : ''}` }, liveConnected ? `Live ${llmCfg.provider}` : lastGenMeta.providerLabel),
+      ),
+      h(
+        'div',
+        { className: 'a2ui-gb-stats' },
+        h('span', {}, `${check.stats.total} approved blocks`),
+        h('span', {}, `${check.stats.repaired} repaired`),
+        h('span', {}, `${check.stats.fallbacks} blocked`),
+        lastGenMeta.latencyMs ? h('span', {}, `${lastGenMeta.latencyMs}ms`) : null,
+      ),
+      h(
+        'div',
+        { className: 'a2ui-gb-types' },
+        compTypes.map((t) => h('code', {}, t)),
+      ),
+      h('pre', { className: 'a2ui-gb-pre' }, jsonl),
+      !liveConnected && dockBtn
+        ? h(
+          'button',
+          {
+            type: 'button',
+            className: 'a2ui-s2-btn-accent',
+            onClick: () => {
+              drawerOpen = true;
+              dockBtn.setAttribute('aria-expanded', 'true');
+              drawerPanel.hidden = false;
+              paintInspector(surface);
+            },
+          },
+          'Connect Gemini / OpenAI / Worker',
+        )
+        : null,
+    );
   }
 
   function renderIntentBar() {
     const isBank = cfg.preset === 'securbank';
     const prompts = INTENT_PROMPTS[cfg.preset] || [];
     const cohorts = COHORTS[cfg.preset] || [];
+    const llmCfg = loadLlmConfig();
+    const liveConnected = isLlmConfigured(llmCfg);
+
     intentBar.dataset.brand = activeCatalogKind === 'spectrum' ? 'spectrum' : cfg.preset;
     intentBar.replaceChildren(
       h(
@@ -233,6 +330,15 @@ export default async function decorate(block) {
           className: `a2ui-intent-chip ${activeCohort === c.id && activeLayout === 'default' ? 'is-active' : ''}`,
           onClick: () => applyCohort(c.id),
         }, c.label)),
+        h('button', {
+          type: 'button',
+          className: `a2ui-intent-chip a2ui-glass-toggle ${glassBoxOpen ? 'is-active' : ''}`,
+          onClick: () => {
+            glassBoxOpen = !glassBoxOpen;
+            renderIntentBar();
+            renderGlassBox(store.get(activeSurfaceId));
+          },
+        }, glassBoxOpen ? 'Hide A2UI JSONL' : 'Show A2UI JSONL'),
       ),
       h(
         'form',
@@ -240,20 +346,25 @@ export default async function decorate(block) {
           className: 'a2ui-intent-form',
           onSubmit: (e) => {
             e.preventDefault();
-            if (activePrompt.trim()) applyIntent(activePrompt.trim());
+            if (activePrompt.trim() && !isComposing) applyIntent(activePrompt.trim());
           },
         },
         h('input', {
           type: 'text',
           className: 'a2ui-intent-input',
           value: activePrompt,
+          disabled: isComposing,
           'aria-label': isBank ? 'Ask SecurBank a mortgage question' : 'Tell Fréscopa what you are looking for',
-          placeholder: isBank
-            ? 'Ask a mortgage question — e.g. "compare 15-yr vs 30-yr and book a call"'
-            : 'Looking for something specific? Try "giftable pour-over under $200 with a note"',
+          placeholder: liveConnected
+            ? (isBank
+              ? 'Ask anything live — e.g. "Compare 15-yr vs 30-yr for a $650k home and ask my credit tier"'
+              : 'Ask anything live — e.g. "Light roasts under $25 and a form asking what grinder I own"')
+            : (isBank
+              ? 'Ask a mortgage question — e.g. "compare 15-yr vs 30-yr and book a call"'
+              : 'Looking for something specific? Try "giftable pour-over under $200 with a note"'),
           onInput: (e) => { activePrompt = e.target.value; },
         }),
-        h('button', { type: 'submit', className: 'a2ui-intent-submit' }, isBank ? 'Update view' : 'Tailor view'),
+        h('button', { type: 'submit', className: 'a2ui-intent-submit', disabled: isComposing }, isComposing ? 'Composing…' : (isBank ? 'Update view' : 'Tailor view')),
       ),
       h(
         'div',
@@ -261,7 +372,7 @@ export default async function decorate(block) {
         prompts.map((p) => h('button', {
           type: 'button',
           className: `a2ui-intent-chip ${activeLayout === p.id ? 'is-active' : ''}`,
-          onClick: () => applyIntent(p.prompt, p.id),
+          onClick: () => applyIntent(p.prompt, liveConnected ? null : p.id),
         }, p.label)),
         activeLayout !== 'default'
           ? h('button', {
@@ -276,8 +387,10 @@ export default async function decorate(block) {
 
   function applyCohort(cohortId) {
     activeLayout = 'default';
+    liveLlmMessages = null;
     activePrompt = '';
     const profile = personalizePageHero(cohortId);
+    lastGenMeta = { providerLabel: `Cohort: ${cohortId}`, latencyMs: 0, source: 'cohort' };
     rebuildSurface(cohortId, 'default', '');
     telemetry.record(OPTEL_CHECKPOINTS.SURFACE_RENDER, {
       surfaceId: activeSurfaceId,
@@ -316,6 +429,27 @@ export default async function decorate(block) {
       showToast(isBank ? `Governed APR updated to ${num}% across this surface.` : `Governed catalog price updated to $${num}.`);
     };
 
+    const llmCfg = loadLlmConfig();
+    let llmProvider = llmCfg.provider === 'none' ? 'gemini' : llmCfg.provider;
+    let llmKey = llmCfg.apiKey || '';
+    let llmEndpoint = llmCfg.endpoint || '';
+
+    const saveLiveAi = () => {
+      saveLlmConfig({ provider: llmProvider, apiKey: llmKey, endpoint: llmEndpoint });
+      renderIntentBar();
+      renderGlassBox(surface);
+      paintInspector(surface);
+      showToast(llmProvider === 'worker' ? 'Connected live A2UI Cloudflare Worker (session only).' : `Connected live ${llmProvider} AI agent (session only).`);
+    };
+
+    const clearLiveAi = () => {
+      saveLlmConfig({ provider: 'none' });
+      renderIntentBar();
+      renderGlassBox(surface);
+      paintInspector(surface);
+      showToast('Disconnected live AI key — using local demo composer.');
+    };
+
     drawerPanel.replaceChildren(...[
       h(
         'header',
@@ -349,6 +483,40 @@ export default async function decorate(block) {
           },
         }, activeCatalogKind === 'eds-blocks' ? 'Render as Spectrum 2' : 'Render as Brand EDS'),
         h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open A2UI Studio'),
+      ),
+      h('h4', { className: 'a2ui-s2-sec-title' }, `Live AI agent (${isLlmConfigured(llmCfg) ? `connected: ${llmCfg.provider}` : 'session BYOK / Worker'})`),
+      h(
+        'div',
+        { className: 'a2ui-s2-drawer-actions' },
+        ['gemini', 'openai', 'worker'].map((p) => h('button', {
+          type: 'button',
+          className: llmProvider === p ? 'a2ui-s2-btn-accent' : 'a2ui-s2-btn-sec',
+          onClick: () => {
+            saveLlmConfig({ provider: p, apiKey: llmKey, endpoint: llmEndpoint });
+            paintInspector(surface);
+          },
+        }, p === 'gemini' ? 'Gemini' : (p === 'openai' ? 'OpenAI' : 'Worker URL'))),
+      ),
+      h(
+        'div',
+        { className: 'a2ui-s2-drawer-actions', style: 'align-items:center;' },
+        llmProvider === 'worker'
+          ? h('input', {
+            type: 'url',
+            placeholder: 'https://aem-a2ui-agent.<subd>.workers.dev',
+            value: llmEndpoint,
+            style: 'flex:1;height:30px;padding:0 8px;border:1px solid #d5d5d5;border-radius:6px;font:500 12px inherit;',
+            onInput: (e) => { llmEndpoint = e.target.value; },
+          })
+          : h('input', {
+            type: 'password',
+            placeholder: llmProvider === 'gemini' ? 'Paste Gemini API key (AIza...)' : 'Paste OpenAI API key (sk-...)',
+            value: llmKey,
+            style: 'flex:1;height:30px;padding:0 8px;border:1px solid #d5d5d5;border-radius:6px;font:500 12px inherit;',
+            onInput: (e) => { llmKey = e.target.value; },
+          }),
+        h('button', { type: 'button', className: 'a2ui-s2-btn-accent', onClick: saveLiveAi }, 'Connect'),
+        isLlmConfigured(llmCfg) ? h('button', { type: 'button', className: 'a2ui-s2-btn-sec', onClick: clearLiveAi }, 'Clear') : null,
       ),
       h('h4', { className: 'a2ui-s2-sec-title' }, 'Governed Content Fragment push'),
       h(
@@ -514,6 +682,7 @@ export default async function decorate(block) {
       void surfaceMount.offsetWidth;
       surfaceMount.classList.add('is-morphed');
     }
+    renderGlassBox(surface);
     paintInspector(surface);
   }
 

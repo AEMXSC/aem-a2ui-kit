@@ -30,6 +30,11 @@ import { classifyIntent, composeIntentLayout } from '../scripts/a2ui/intent-comp
 import { getCohortProfile, buildCohortStructuralMessages } from '../scripts/a2ui/cohort-experiences.js';
 import { parseOf1Ndjson, queryOf1OrCompose } from '../scripts/a2ui/of1-adapter.js';
 import {
+  buildA2uiSystemPrompt,
+  extractJsonlMessages,
+  generateLiveA2uiSurface,
+} from '../scripts/a2ui/live-llm.js';
+import {
   createOptelTelemetry,
   OPTEL_CHECKPOINTS,
   toAepXdmPreview,
@@ -349,7 +354,7 @@ test('intent-composer: classifies prompts and composes catalog-valid A2UI layout
   assert.equal(classifyIntent('securbank', 'Compare 15-yr vs 30-yr and have an advisor call me tomorrow'), 'hybrid');
   assert.equal(classifyIntent('securbank', 'Schedule a loan officer callback'), 'advisor');
 
-  const frescopaCms = normalizeDaSheet(frescopaRaw);
+  const frescopaCms = { source: frescopaRaw.source, items: normalizeDaSheet(frescopaRaw) };
   const securbankCms = normalizeContentFragments(securbankRaw);
 
   for (const mode of ['gift', 'refill', 'compare']) {
@@ -388,7 +393,7 @@ test('cohort-experiences & of1-adapter: distinct hero imagery, structural A2UI l
     loadJson('content/frescopa/products.json'),
     loadJson('content/securbank/rates.json'),
   ]);
-  const frescopaCms = normalizeDaSheet(frescopaRaw);
+  const frescopaCms = { source: frescopaRaw.source, items: normalizeDaSheet(frescopaRaw) };
   const securbankCms = normalizeContentFragments(securbankRaw);
 
   // Every cohort has a unique hero image and passes both catalogs cleanly
@@ -450,4 +455,77 @@ test('cohort-experiences & of1-adapter: distinct hero imagery, structural A2UI l
   });
   assert.equal(fallback.mode, 'gift');
   assert.equal(fallback.source, 'a2ui-local');
+});
+
+test('live-llm: builds grounded prompt, parses fenced JSONL from Gemini/OpenAI/Worker, and validates guardrails', async () => {
+  const [edsCatalog, frescopaRaw] = await Promise.all([
+    loadJson('catalogs/eds-blocks/catalog.json'),
+    loadJson('content/frescopa/products.json'),
+  ]);
+  const frescopaCms = { source: frescopaRaw.source, items: normalizeDaSheet(frescopaRaw) };
+
+  const sysPrompt = buildA2uiSystemPrompt({
+    brand: 'frescopa',
+    surfaceId: 'frescopa-finder',
+    catalog: edsCatalog,
+    cmsData: frescopaCms,
+    baseUrl: 'https://main--aem-a2ui-kit--aemxsc.aem.page/',
+  });
+  assert.ok(sysPrompt.includes('ComparisonTable'));
+  assert.ok(sysPrompt.includes(frescopaCms.items[0].sku));
+
+  const fenced = [
+    '```jsonl',
+    '{"version":"1.0","updateComponents":{"surfaceId":"frescopa-finder","components":[{"id":"root","type":"Column","props":{"gap":"md"},"children":["h","f"]},{"id":"h","type":"Text","props":{"text":"Light roasts under $25","variant":"h3"}},{"id":"f","type":"TextField","props":{"label":"What grinder do you own?","placeholder":"Fellow Ode","value":"","bind":"/grinder"}}]}}',
+    '```',
+  ].join('\n');
+  const parsed = extractJsonlMessages(fenced);
+  assert.equal(parsed.length, 1);
+  assert.equal((parsed[0].payload?.components || parsed[0].updateComponents?.components).length, 3);
+
+  // Mock Gemini live call
+  const geminiRes = await generateLiveA2uiSurface({
+    brand: 'frescopa',
+    prompt: 'Light roasts under $25 and ask what grinder I own',
+    surfaceId: 'frescopa-finder',
+    catalog: edsCatalog,
+    cmsData: frescopaCms,
+    config: { provider: 'gemini', apiKey: 'test-key', model: 'gemini-2.5-flash' },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: fenced }] } }] }),
+    }),
+  });
+  assert.equal(geminiRes.mode, 'live-llm');
+  assert.equal(geminiRes.source, 'llm:gemini');
+
+  const store = createSurfaceStore();
+  store.applyMany(buildFrescopaMessages(frescopaCms, {}, edsCatalog.catalogId));
+  store.applyMany(geminiRes.messages);
+  const check = validateSurface(store.get('frescopa-finder'), edsCatalog);
+  assert.equal(check.stats.fallbacks, 0);
+
+  // Mock Worker live call
+  const workerRes = await generateLiveA2uiSurface({
+    brand: 'frescopa',
+    prompt: 'Light roasts under $25',
+    surfaceId: 'frescopa-finder',
+    catalog: edsCatalog,
+    cmsData: frescopaCms,
+    config: { provider: 'worker', endpoint: 'https://aem-a2ui-agent.example.workers.dev' },
+    fetchImpl: async () => ({ ok: true, text: async () => fenced }),
+  });
+  assert.equal(workerRes.source, 'llm:worker');
+
+  // Unconfigured fallback
+  const localRes = await generateLiveA2uiSurface({
+    brand: 'frescopa',
+    prompt: 'Gift under $200 with note',
+    surfaceId: 'frescopa-finder',
+    catalog: edsCatalog,
+    cmsData: frescopaCms,
+    config: { provider: 'none' },
+  });
+  assert.equal(localRes.mode, 'gift');
+  assert.equal(localRes.source, 'local');
 });
