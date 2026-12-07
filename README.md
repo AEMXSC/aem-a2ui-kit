@@ -59,17 +59,17 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ---
 
-### 4. Omnichannel Mobile Companion (`/mobile`)
+### 4. Omnichannel Web + Mobile Companion (`/mobile`)
 
-*Proves one A2UI JSONL stream powering both web and mobile using verbatim Fréscopa and SecurBank brand tokens, with instant governed catalog updates requiring zero app store release.*
+*Proves **why AEM + A2UI beats React/Next.js + Headless CMS**: one customer intent morphs **both** an AEM Edge Delivery web surface (`0 KB` React runtime) and a 390px native mobile viewport simultaneously via `updateComponents` — while governed AEM Content Fragments / Structured Content push live APRs, SKUs, and prices to every layout with zero code push or App Store release.*
 
-| Fréscopa Mobile App Viewport | SecurBank Mobile Banking Viewport |
+| Fréscopa Web + Mobile Lockstep (`Gift under $200 + note`) | SecurBank Web + Mobile Lockstep (`Compare rates + callback`) |
 | --- | --- |
 | ![Fréscopa Mobile Companion](docs/screenshots/mobile-frescopa.png) | ![SecurBank Mobile Companion](docs/screenshots/mobile-securbank.png) |
 
-- **Switch Brand (`Fréscopa` ↔ `SecurBank`) and Cohort** in card 1 → the 390px mobile app viewport transforms with authentic site typography, logos, photography, and native bottom tab bar.
-- **Interact inside the phone** → tap brew tabs, toggle cards, tap **Add bundle to bag** (slides up a native Fréscopa mobile bag sheet inside the phone), or drag SecurBank mortgage sliders while watching the shared `/user` and `/calc` state update live in card 3.
-- **Push a Live Governed Update** in card 2 → edit **Midnight Espresso ($)** or **30-Year Fixed APR (%)** and click **Push to Mobile** to watch mobile pricing/monthly payments recalculate instantaneously without an app release.
+- **Type a customer intent or click an intent chip** (e.g., *"Show me a giftable pour-over setup under $200 with a gift note"* or *"Compare 15-yr vs 30-yr mortgage rates and have a loan officer call me tomorrow"*) → watch **both** the AEM Edge Delivery web preview and the 390px mobile app morph simultaneously into a brand-new composite screen (real filtered SKUs + gift note input, or `ComparisonTable` + callback intake form) — something Content Fragments alone cannot do.
+- **Push a governed AEM Content Fragment / Catalog value** (`30-Yr Fixed APR (%)` or `Midnight Espresso ($)`) and click **Push to Web & Mobile** → proves what **CF owns** (`@path` facts updating every active layout across Web & Mobile instantaneously) alongside what **A2UI owns** (`updateComponents` screen structure).
+- **Toggle `Web + Mobile Lockstep` ↔ `Mobile + JSONL Inspector`** → inspect the live shared `/prefs`, `/bundle` / `/recommended` model, AEM Optel checkpoint counts, and exact A2UI v1.0 JSONL stream.
 
 ---
 
