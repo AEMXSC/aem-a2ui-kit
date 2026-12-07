@@ -21,6 +21,11 @@ import {
   classifyIntent,
   composeIntentLayout,
 } from '../../scripts/a2ui/intent-composer.js';
+import {
+  getCohortProfile,
+  buildCohortStructuralMessages,
+} from '../../scripts/a2ui/cohort-experiences.js';
+import { queryOf1OrCompose } from '../../scripts/a2ui/of1-adapter.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS, toAepXdmPreview } from '../../scripts/a2ui/telemetry.js';
 import { addToCommerceCart, fetchCommerceProducts } from '../../scripts/a2ui/commerce-bridge.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
@@ -127,6 +132,24 @@ export default async function decorate(block) {
   let lastMessages = [];
   let hydratedData = null;
 
+  function personalizePageHero(cohortId) {
+    const profile = getCohortProfile(cfg.preset, cohortId, BASE);
+    const heroImg = document.querySelector('.hero-media img, .fr-hero-media img, .sb-hero-media img, .sb-hero img');
+    if (heroImg && profile.heroUrl) {
+      heroImg.src = profile.heroUrl;
+      heroImg.alt = profile.heroAlt || heroImg.alt;
+    }
+    const heroH1 = document.querySelector('.hero-copy h1, .fr-hero h1, .sb-hero h1');
+    if (heroH1 && profile.headline) heroH1.textContent = profile.headline;
+    const heroSub = document.querySelector('.hero-copy h1 + p, .fr-hero h1 + p, .sb-hero h1 + p');
+    if (heroSub && profile.subtitle) heroSub.textContent = profile.subtitle;
+    const heroEyebrow = document.querySelector('.hero-copy > p:first-child, .fr-hero .fr-eyebrow');
+    if (heroEyebrow && heroEyebrow !== heroSub && profile.eyebrow) {
+      heroEyebrow.textContent = profile.eyebrow;
+    }
+    return profile;
+  }
+
   function rebuildSurface(cohortId = activeCohort, layoutId = activeLayout, promptText = activePrompt) {
     activeCohort = cohortId;
     activeLayout = layoutId;
@@ -155,31 +178,62 @@ export default async function decorate(block) {
         store.applyMany(composed.messages);
         msgs.push(...composed.messages);
       }
+    } else if (activeCohort && activeCohort !== 'everyone') {
+      const cohortMsgs = buildCohortStructuralMessages({
+        brand: cfg.preset,
+        cohortId: activeCohort,
+        cmsData: hydratedData,
+        baseSurface: store.get(activeSurfaceId),
+        baseUrl: BASE,
+      });
+      if (cohortMsgs.length) {
+        store.applyMany(cohortMsgs);
+        msgs.push(...cohortMsgs);
+      }
     }
     lastMessages = msgs;
   }
 
-  function applyIntent(promptText, explicitMode = null) {
-    const mode = explicitMode || classifyIntent(cfg.preset, promptText);
-    rebuildSurface(activeCohort, mode, promptText);
+  async function applyIntent(promptText, explicitMode = null) {
+    const surface = store.get(activeSurfaceId);
+    const result = await queryOf1OrCompose({
+      brand: cfg.preset,
+      prompt: promptText,
+      explicitMode,
+      cmsData: hydratedData,
+      monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
+      baseUrl: BASE,
+    });
+    activePrompt = promptText;
+    activeLayout = result.mode || 'default';
+    rebuildSurface(activeCohort, activeLayout, activePrompt);
     telemetry.record(OPTEL_CHECKPOINTS.SURFACE_RENDER, {
       surfaceId: activeSurfaceId,
-      source: `web:intent:${mode}`,
+      source: `${result.source}:web:${activeLayout}`,
       target: activeCatalogKind,
     });
-    paint();
-    if (mode !== 'default') {
-      showToast(cfg.preset === 'securbank'
-        ? 'View updated using governed SecurBank rates.'
-        : 'View tailored using live Fréscopa catalog items.');
+    paint(true);
+    if (activeLayout !== 'default') {
+      showToast(result.summary || 'View updated with governed AEM components.');
     }
   }
 
   function renderIntentBar() {
     const isBank = cfg.preset === 'securbank';
     const prompts = INTENT_PROMPTS[cfg.preset] || [];
+    const cohorts = COHORTS[cfg.preset] || [];
     intentBar.dataset.brand = activeCatalogKind === 'spectrum' ? 'spectrum' : cfg.preset;
     intentBar.replaceChildren(
+      h(
+        'div',
+        { className: 'a2ui-cohort-row', role: 'group', 'aria-label': 'Preview visitor cohort' },
+        h('span', { className: 'a2ui-cohort-label' }, 'Visitor cohort'),
+        cohorts.map((c) => h('button', {
+          type: 'button',
+          className: `a2ui-intent-chip ${activeCohort === c.id && activeLayout === 'default' ? 'is-active' : ''}`,
+          onClick: () => applyCohort(c.id),
+        }, c.label)),
+      ),
       h(
         'form',
         {
@@ -214,20 +268,24 @@ export default async function decorate(block) {
             type: 'button',
             className: 'a2ui-intent-reset',
             onClick: () => applyIntent('', 'default'),
-          }, isBank ? 'Back to payment calculator' : 'Back to bundle finder')
+          }, isBank ? 'Back to calculator' : 'Back to bundle finder')
           : null,
       ),
     );
   }
 
   function applyCohort(cohortId) {
-    rebuildSurface(cohortId, activeLayout, activePrompt);
-    telemetry.record(OPTEL_CHECKPOINTS.USER_ACTION, {
+    activeLayout = 'default';
+    activePrompt = '';
+    const profile = personalizePageHero(cohortId);
+    rebuildSurface(cohortId, 'default', '');
+    telemetry.record(OPTEL_CHECKPOINTS.SURFACE_RENDER, {
       surfaceId: activeSurfaceId,
-      source: 'cohort:switch',
-      target: `cohort:${activeCohort}`,
+      source: `cohort:${activeCohort}`,
+      target: activeCatalogKind,
     });
-    paint();
+    paint(true);
+    showToast(profile.changeSummary);
   }
 
   function paintInspector(surface) {
@@ -434,7 +492,7 @@ export default async function decorate(block) {
     paintInspector(surface);
   }
 
-  function paint() {
+  function paint(animate = false) {
     const surface = store.get(activeSurfaceId);
     if (!surface) return;
     renderIntentBar();
@@ -450,6 +508,12 @@ export default async function decorate(block) {
       theme,
       brand: cfg.preset,
     });
+    if (animate) {
+      surfaceMount.classList.remove('is-morphed');
+      // Force reflow for a single subtle reveal when cohort/intent swaps components
+      void surfaceMount.offsetWidth;
+      surfaceMount.classList.add('is-morphed');
+    }
     paintInspector(surface);
   }
 

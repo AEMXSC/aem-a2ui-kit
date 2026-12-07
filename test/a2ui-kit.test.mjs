@@ -27,6 +27,8 @@ import {
 import { installIntoSite } from '../bin/install.mjs';
 import { detectWorkspaceOrigin, workspaceUrls } from '../scripts/a2ui/ew-host.js';
 import { classifyIntent, composeIntentLayout } from '../scripts/a2ui/intent-composer.js';
+import { getCohortProfile, buildCohortStructuralMessages } from '../scripts/a2ui/cohort-experiences.js';
+import { parseOf1Ndjson, queryOf1OrCompose } from '../scripts/a2ui/of1-adapter.js';
 import {
   createOptelTelemetry,
   OPTEL_CHECKPOINTS,
@@ -377,4 +379,75 @@ test('intent-composer: classifies prompts and composes catalog-valid A2UI layout
       assert.equal(check.stats.repaired, 0, `Unexpected repair in securbank:${mode}`);
     }
   }
+});
+
+test('cohort-experiences & of1-adapter: distinct hero imagery, structural A2UI layouts, and OF1 fallback', async () => {
+  const [edsCatalog, spectrumCatalog, frescopaRaw, securbankRaw] = await Promise.all([
+    loadJson('catalogs/eds-blocks/catalog.json'),
+    loadJson('catalogs/spectrum/catalog.json'),
+    loadJson('content/frescopa/products.json'),
+    loadJson('content/securbank/rates.json'),
+  ]);
+  const frescopaCms = normalizeDaSheet(frescopaRaw);
+  const securbankCms = normalizeContentFragments(securbankRaw);
+
+  // Every cohort has a unique hero image and passes both catalogs cleanly
+  const frHeroes = new Set();
+  for (const c of ['everyone', 'new-visitor', 'returning-member', 'pour-over-enthusiast']) {
+    const profile = getCohortProfile('frescopa', c);
+    frHeroes.add(profile.heroImage);
+    const store = createSurfaceStore();
+    store.applyMany(buildFrescopaMessages(frescopaCms, getCohortPrefs('frescopa', c), edsCatalog.catalogId));
+    const extra = buildCohortStructuralMessages({
+      brand: 'frescopa',
+      cohortId: c,
+      cmsData: frescopaCms,
+      baseSurface: store.get('frescopa-finder'),
+    });
+    if (c !== 'everyone') assert.ok(extra.length >= 1, `Expected structural update for frescopa:${c}`);
+    store.applyMany(extra);
+    const surface = store.get('frescopa-finder');
+    for (const cat of [edsCatalog, spectrumCatalog]) {
+      const check = validateSurface(surface, cat);
+      assert.equal(check.stats.fallbacks, 0, `Fallback in frescopa cohort:${c}`);
+      assert.equal(check.stats.repaired, 0, `Repair in frescopa cohort:${c}`);
+    }
+  }
+  assert.equal(frHeroes.size, 4);
+
+  const sbHeroes = new Set();
+  for (const c of ['everyone', 'first-time-buyer', 'refinance-saver', 'move-up-buyer']) {
+    const profile = getCohortProfile('securbank', c);
+    sbHeroes.add(profile.heroImage);
+    const store = createSurfaceStore();
+    store.applyMany(buildSecurBankMessages(securbankCms, getCohortPrefs('securbank', c), edsCatalog.catalogId));
+    const extra = buildCohortStructuralMessages({
+      brand: 'securbank',
+      cohortId: c,
+      cmsData: securbankCms,
+      baseSurface: store.get('securbank-quote'),
+    });
+    if (c !== 'everyone') assert.ok(extra.length >= 1, `Expected structural update for securbank:${c}`);
+    store.applyMany(extra);
+    const surface = store.get('securbank-quote');
+    for (const cat of [edsCatalog, spectrumCatalog]) {
+      const check = validateSurface(surface, cat);
+      assert.equal(check.stats.fallbacks, 0, `Fallback in securbank cohort:${c}`);
+      assert.equal(check.stats.repaired, 0, `Repair in securbank cohort:${c}`);
+    }
+  }
+  assert.equal(sbHeroes.size, 4);
+
+  // OF1 NDJSON parser & graceful fallback on tenant sync error
+  const parsed = parseOf1Ndjson('{"type":"error","message":"no templates materialized"}\n');
+  assert.equal(parsed.error, 'no templates materialized');
+  const fallback = await queryOf1OrCompose({
+    brand: 'frescopa',
+    prompt: 'Show me a gift under $200 with a note',
+    cmsData: frescopaCms,
+    of1Endpoint: 'https://example.of1.live/api/generate',
+    fetchImpl: async () => ({ ok: true, text: async () => '{"type":"error","message":"no templates"}\n' }),
+  });
+  assert.equal(fallback.mode, 'gift');
+  assert.equal(fallback.source, 'a2ui-local');
 });

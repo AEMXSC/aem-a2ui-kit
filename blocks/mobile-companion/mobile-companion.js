@@ -25,6 +25,11 @@ import {
   classifyIntent,
   composeIntentLayout,
 } from '../../scripts/a2ui/intent-composer.js';
+import {
+  getCohortProfile,
+  buildCohortStructuralMessages,
+} from '../../scripts/a2ui/cohort-experiences.js';
+import { queryOf1OrCompose } from '../../scripts/a2ui/of1-adapter.js';
 import { createOptelTelemetry, OPTEL_CHECKPOINTS } from '../../scripts/a2ui/telemetry.js';
 import { createEdsWidgets } from '../../catalogs/eds-blocks/renderer.js';
 
@@ -85,6 +90,18 @@ export default async function decorate(block) {
         store.applyMany(composed.messages);
         msgs.push(...composed.messages);
       }
+    } else if (cohort && cohort !== 'everyone') {
+      const cohortMsgs = buildCohortStructuralMessages({
+        brand: state.brand,
+        cohortId: cohort,
+        cmsData: state.cmsData,
+        baseSurface: store.get(state.surfaceId),
+        baseUrl: BASE,
+      });
+      if (cohortMsgs.length) {
+        store.applyMany(cohortMsgs);
+        msgs.push(...cohortMsgs);
+      }
     }
     state.messages = msgs;
   }
@@ -115,29 +132,41 @@ export default async function decorate(block) {
     render();
   }
 
-  function runIntent(promptText, explicitMode = null) {
+  async function runIntent(promptText, explicitMode = null) {
+    const surface = store.get(state.surfaceId);
+    const result = await queryOf1OrCompose({
+      brand: state.brand,
+      prompt: promptText,
+      explicitMode,
+      cmsData: state.cmsData,
+      monthlyFormatted: surface?.model?.get('/recommended/monthlyFormatted') || '$2,673/mo',
+      baseUrl: BASE,
+    });
     state.promptText = promptText;
-    const mode = explicitMode || classifyIntent(state.brand, promptText);
+    const mode = result.mode || 'default';
     rebuildSurface(state.cohort, mode, promptText);
     state.banner = mode === 'default'
       ? 'Restored default screen.'
-      : state.view === 'sync'
+      : result.summary || (state.view === 'sync'
         ? 'Updated both Web and Mobile screen layouts from one A2UI JSONL stream.'
-        : 'Updated the mobile app screen layout via A2UI JSONL with no App Store release.';
+        : 'Updated the mobile app screen layout via A2UI JSONL with no App Store release.');
     telemetry.record(OPTEL_CHECKPOINTS.SURFACE, {
       surfaceId: state.surfaceId,
-      source: `mobile:intent:${mode}`,
+      source: `${result.source}:mobile:${mode}`,
       target: catalogDef.catalogId,
     });
     render();
   }
 
   function applyCohort(cohortId) {
-    rebuildSurface(cohortId, state.layout, state.promptText);
-    telemetry.record(OPTEL_CHECKPOINTS.ACTION, {
+    state.promptText = '';
+    const profile = getCohortProfile(state.brand, cohortId, BASE);
+    rebuildSurface(cohortId, 'default', '');
+    state.banner = profile.changeSummary;
+    telemetry.record(OPTEL_CHECKPOINTS.SURFACE, {
       surfaceId: state.surfaceId,
-      source: 'mobile:cohort',
-      target: cohortId,
+      source: `mobile:cohort:${cohortId}`,
+      target: catalogDef.catalogId,
     });
     render();
   }
@@ -341,6 +370,7 @@ export default async function decorate(block) {
     const bagCount = [...state.bagItems.values()].reduce((s, i) => s + i.quantity, 0);
     const summary = telemetry.summarize();
     const cohorts = COHORTS[state.brand] || [];
+    const cohortProfile = getCohortProfile(state.brand, state.cohort, BASE);
     const intents = INTENT_PROMPTS[state.brand] || [];
     const first = state.cmsData?.items?.[0] || {};
 
@@ -425,14 +455,14 @@ export default async function decorate(block) {
             'div',
             { className: 'mob-hero' },
             h('img', {
-              src: new URL(isBank ? 'assets/securbank/img/hero.webp' : 'assets/frescopa/img/hero-1.jpg', BASE).href,
-              alt: isBank ? 'SecurBank home mortgage' : 'Fréscopa Autumn House Blend',
+              src: cohortProfile.heroUrl,
+              alt: cohortProfile.heroAlt,
             }),
             h(
               'div',
               { className: 'mob-hero-copy' },
-              h('span', { className: 'mob-hero-eyebrow' }, isBank ? 'SecurBank Home Lending' : 'Autumn Harvest'),
-              h('h2', {}, isBank ? 'Home mortgage rates, tailored to you.' : 'Coffee roasted for how you brew.'),
+              h('span', { className: 'mob-hero-eyebrow' }, cohortProfile.eyebrow),
+              h('h2', {}, cohortProfile.headline),
             ),
           ),
           mobileMount,
@@ -514,33 +544,36 @@ export default async function decorate(block) {
       h(
         'section',
         { className: 'mob-card' },
-        h('h3', {}, 'Reshape the mobile screen without an App Store release'),
-        h('p', {}, 'Ask a customer question or pick a scenario. A2UI streams a new component layout into the phone using approved brand widgets.'),
+        h('h3', {}, 'Personalize hero and components by visitor cohort'),
+        h('p', {}, 'Switch cohorts to watch the hero image, headline, and interactive widgets re-render live with no App Store release.'),
+        h(
+          'div',
+          { className: 'mob-chips' },
+          cohorts.map((c) => h('button', {
+            type: 'button',
+            className: `mob-chip ${state.cohort === c.id && state.layout === 'default' ? 'is-active' : ''}`,
+            onClick: () => applyCohort(c.id),
+          }, c.label)),
+        ),
+        h('hr', { className: 'mob-divider' }),
+        h('h3', {}, 'Ask the app to compose a new screen'),
+        h('p', {}, 'Type a request or pick a scenario. A2UI streams a tailored component tree using approved brand widgets.'),
         intentForm,
         intentChips,
         h('hr', { className: 'mob-divider' }),
         h('h3', {}, 'Update governed AEM content across every screen'),
         h('p', {}, isBank
-          ? 'Change the Content Fragment APR once and watch the calculator, comparison table, and callback screen stay in sync.'
-          : 'Change the governed catalog price once and watch the finder, gift set, refill card, and roast table stay in sync.'),
+          ? 'Change the Content Fragment APR once and watch every cohort and layout update together.'
+          : 'Change the governed catalog price once and watch every cohort and layout update together.'),
         cfControls,
       ),
       h(
         'details',
         { className: 'mob-details' },
-        h('summary', { className: 'mob-summary' }, h('span', {}, 'Cohort, A2UI JSONL stream, and Optel telemetry'), h('span', { style: 'font-size:12px;color:#6e6e6e;' }, `${summary.totalEvents} events`)),
+        h('summary', { className: 'mob-summary' }, h('span', {}, 'A2UI JSONL stream and Optel telemetry'), h('span', { style: 'font-size:12px;color:#6e6e6e;' }, `${summary.totalEvents} events`)),
         h(
           'div',
           { className: 'mob-details-body' },
-          h(
-            'div',
-            { className: 'mob-chips' },
-            cohorts.map((c) => h('button', {
-              type: 'button',
-              className: `mob-chip ${state.cohort === c.id ? 'is-active' : ''}`,
-              onClick: () => applyCohort(c.id),
-            }, c.label)),
-          ),
           h(
             'div',
             { className: 'mob-kpi-grid' },
@@ -591,7 +624,21 @@ export default async function decorate(block) {
     const bodyNodes = state.view === 'sync'
       ? [
         headerBar,
-        h('section', { className: 'mob-sync-strip' }, h('div', { className: 'mob-sync-row' }, intentForm, cfControls), intentChips),
+        h(
+          'section',
+          { className: 'mob-sync-strip' },
+          h(
+            'div',
+            { className: 'mob-chips' },
+            cohorts.map((c) => h('button', {
+              type: 'button',
+              className: `mob-chip ${state.cohort === c.id && state.layout === 'default' ? 'is-active' : ''}`,
+              onClick: () => applyCohort(c.id),
+            }, c.label)),
+          ),
+          h('div', { className: 'mob-sync-row' }, intentForm, cfControls),
+          intentChips,
+        ),
         bannerEl,
         h('div', { className: 'mob-stage-lockstep' }, webFrame, device),
       ]
