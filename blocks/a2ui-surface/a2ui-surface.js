@@ -103,7 +103,7 @@ export default async function decorate(block) {
   const stageWrap = h('div', { className: 'a2ui-stage' }, surfaceMount, glassBox);
 
   block.classList.add('a2ui-surface-block');
-  block.replaceChildren(intentBar, stageWrap, statusBanner);
+  block.replaceChildren(intentBar, statusBanner, stageWrap);
 
   // Discreet floating Adobe Spectrum 2 Presenter Dock (zero chrome on the customer UI itself)
   let drawerOpen = false;
@@ -225,6 +225,10 @@ export default async function decorate(block) {
 
     isComposing = true;
     renderIntentBar();
+    const activeCfg = loadLlmConfig();
+    if (!explicitMode && isLlmConfigured(activeCfg)) {
+      showToast(`Composing live A2UI surface with ${activeCfg.provider}…`);
+    }
     try {
       const result = await generateLiveA2uiSurface({
         brand: cfg.preset,
@@ -349,7 +353,14 @@ export default async function decorate(block) {
           className: 'a2ui-intent-form',
           onSubmit: (e) => {
             e.preventDefault();
-            if (activePrompt.trim() && !isComposing) applyIntent(activePrompt.trim());
+            if (isComposing) return;
+            const inputEl = e.currentTarget.querySelector('.a2ui-intent-input');
+            const typed = (inputEl?.value ?? activePrompt ?? '').trim();
+            if (typed) {
+              applyIntent(typed, null);
+            } else if (prompts[0]) {
+              applyIntent(prompts[0].prompt, liveConnected ? null : prompts[0].id);
+            }
           },
         },
         h('input', {
@@ -438,6 +449,14 @@ export default async function decorate(block) {
     let llmEndpoint = llmCfg.endpoint || '';
 
     const saveLiveAi = () => {
+      const credInput = drawerPanel.querySelector('[data-a2ui-llm-input]');
+      const val = (credInput?.value ?? (llmProvider === 'worker' ? llmEndpoint : llmKey) ?? '').trim();
+      if (!val) {
+        showToast(llmProvider === 'worker' ? 'Paste your Cloudflare Worker URL first.' : `Paste your ${llmProvider} API key first.`);
+        return;
+      }
+      if (llmProvider === 'worker') llmEndpoint = val;
+      else llmKey = val;
       saveLlmConfig({ provider: llmProvider, apiKey: llmKey, endpoint: llmEndpoint });
       renderIntentBar();
       renderGlassBox(surface);
@@ -506,6 +525,7 @@ export default async function decorate(block) {
         llmProvider === 'worker'
           ? h('input', {
             type: 'url',
+            'data-a2ui-llm-input': '1',
             placeholder: 'https://aem-a2ui-agent.<subd>.workers.dev',
             value: llmEndpoint,
             style: 'flex:1;height:30px;padding:0 8px;border:1px solid #d5d5d5;border-radius:6px;font:500 12px inherit;',
@@ -513,6 +533,7 @@ export default async function decorate(block) {
           })
           : h('input', {
             type: 'password',
+            'data-a2ui-llm-input': '1',
             placeholder: llmProvider === 'gemini' ? 'Paste Gemini API key (AIza...)' : 'Paste OpenAI API key (sk-...)',
             value: llmKey,
             style: 'flex:1;height:30px;padding:0 8px;border:1px solid #d5d5d5;border-radius:6px;font:500 12px inherit;',

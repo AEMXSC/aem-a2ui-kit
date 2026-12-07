@@ -529,7 +529,14 @@ export default async function decorate(block) {
         className: 'mob-intent-form',
         onSubmit: (e) => {
           e.preventDefault();
-          if (state.promptText.trim() && !state.isComposing) runIntent(state.promptText.trim());
+          if (state.isComposing) return;
+          const inputEl = e.currentTarget.querySelector('.mob-intent-input');
+          const typed = (inputEl?.value ?? state.promptText ?? '').trim();
+          if (typed) {
+            runIntent(typed, null);
+          } else if (intents[0]) {
+            runIntent(intents[0].prompt, liveConnected ? null : intents[0].id);
+          }
         },
       },
       h('input', {

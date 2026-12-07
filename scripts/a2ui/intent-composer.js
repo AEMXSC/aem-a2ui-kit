@@ -253,6 +253,42 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
       };
     }
 
+    if (mode === 'default' && prompt && prompt.trim()) {
+      return {
+        mode: 'custom',
+        label: 'Tailored mortgage view',
+        summary: `Showing governed SecurBank rates for "${prompt.trim()}" — connect Gemini or OpenAI in A2UI · Optel for full live LLM generation.`,
+        messages: [
+          {
+            version: '1.0',
+            updateComponents: {
+              surfaceId,
+              components: [
+                { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['heading', 'table', 'cta', 'disclaimer'] },
+                { id: 'heading', type: 'Text', props: { text: `SecurBank rates for: "${prompt.trim()}"`, variant: 'h3' } },
+                {
+                  id: 'table',
+                  type: 'ComparisonTable',
+                  props: {
+                    caption: 'Live APRs bound to AEM Content Fragments',
+                    columns: ['Program', 'APR', 'Term', 'Fee'],
+                    rows,
+                    highlightColumn: 1,
+                  },
+                },
+                {
+                  id: 'cta',
+                  type: 'Button',
+                  props: { label: 'Book Advisor Callback', variant: 'primary', action: { name: 'switch_layout', context: { layout: 'advisor' } } },
+                },
+                { id: 'disclaimer', type: 'Disclaimer', props: { text: `${disclosure} Connect Gemini or OpenAI in A2UI · Optel for full live LLM generation.` } },
+              ],
+            },
+          },
+        ],
+      };
+    }
+
     return null;
   }
 
@@ -450,6 +486,65 @@ export function composeIntentLayout({ brand, mode, prompt = '', cmsData, monthly
         },
       ],
     };
+  }
+
+  // Generic local keyword match when user types a free-form prompt without a live LLM key
+  if (mode === 'default' && prompt && prompt.trim()) {
+    const tokens = prompt.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+    const budgetMatch = String(prompt).match(/\$(\d+)/);
+    const maxPrice = budgetMatch ? Number(budgetMatch[1]) : Infinity;
+    let matched = items.filter((p) => Number(p.price) <= maxPrice);
+    const kwMatched = matched.filter((p) => {
+      const hay = `${p.title} ${p.subtitle} ${p.roast || ''} ${p.brew || ''} ${p.category || ''} ${(p.notes || []).join(' ')}`.toLowerCase();
+      return tokens.some((t) => hay.includes(t));
+    });
+    const picks = (kwMatched.length ? kwMatched : matched).slice(0, 3).map((p) => ({
+      ...p,
+      image: resolveAsset(p.image, baseUrl),
+      badge: p.badge || 'MATCH',
+      selected: true,
+      actionLabel: 'Add to bag',
+    }));
+    if (picks.length) {
+      return {
+        mode: 'custom',
+        label: 'Tailored match',
+        summary: `Filtered ${picks.length} governed item(s) locally for "${prompt.trim()}" — connect a Gemini or OpenAI key in A2UI · Optel for full live LLM generation.`,
+        messages: [
+          {
+            version: '1.0',
+            updateComponents: {
+              surfaceId,
+              components: [
+                { id: 'root', type: 'Column', props: { gap: 'md' }, children: ['heading', 'match-list', 'match-note'] },
+                { id: 'heading', type: 'Text', props: { text: `Tailored for: "${prompt.trim()}"`, variant: 'h3' } },
+                { id: 'match-list', type: 'List', props: { items: { '@path': '/custom/picks' }, templateId: 'match-card', layout: 'grid' } },
+                {
+                  id: 'match-card',
+                  type: 'ProductCard',
+                  props: {
+                    sku: { '@path': 'sku' },
+                    title: { '@path': 'title' },
+                    subtitle: { '@path': 'subtitle' },
+                    price: { '@path': 'price' },
+                    badge: { '@path': 'badge' },
+                    image: { '@path': 'image' },
+                    selected: { '@path': 'selected' },
+                    actionLabel: { '@path': 'actionLabel' },
+                    action: { name: 'quick_reorder', context: { sku: { '@path': 'sku' } } },
+                  },
+                },
+                { id: 'match-note', type: 'Disclaimer', props: { text: 'Local catalog match shown. Connect Gemini or OpenAI in the bottom-right A2UI · Optel dock to let a live LLM invent new layouts and form fields.' } },
+              ],
+            },
+          },
+          {
+            version: '1.0',
+            updateDataModel: { surfaceId, path: '/custom', value: { picks } },
+          },
+        ],
+      };
+    }
   }
 
   return null;
