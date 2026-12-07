@@ -88,9 +88,10 @@ async function init() {
     site: params.get('site') || 'aem-a2ui-kit',
     path: params.get('path') || '/index',
   };
+  const activeSite = context.site || context.repo || 'aem-a2ui-kit';
   const ewLinks = workspaceUrls(wsOrigin, {
     org: context.org,
-    site: context.site || context.repo,
+    site: activeSite,
     path: context.path,
   });
 
@@ -120,8 +121,8 @@ async function init() {
     cmsType: '',
     liveEds: {
       org: context.org || 'aemxsc',
-      site: context.site === 'aem-a2ui-kit' ? 'frescopa26' : (context.site || 'frescopa26'),
-      path: (embedded && context.site && context.site !== 'aem-a2ui-kit' && context.path) ? context.path : '/index',
+      site: activeSite === 'aem-a2ui-kit' ? 'frescopa26' : activeSite,
+      path: (embedded && activeSite !== 'aem-a2ui-kit' && context.path) ? context.path : '/index',
       blockName: 'cards-product',
     },
     surfaceId: 'frescopa-finder',
@@ -322,12 +323,12 @@ async function init() {
 
   async function saveSurface() {
     const path = `/a2ui/surfaces/${state.surfaceId}-${state.cohort}.jsonl`;
-    if (typeof actions.daFetch === 'function' && context.org && context.site) {
+    if (typeof actions.daFetch === 'function' && context.org && activeSite) {
       try {
         const form = new FormData();
         form.append('data', new Blob([state.jsonlText], { type: 'text/plain' }), `${state.surfaceId}.jsonl`);
         const resp = await actions.daFetch(
-          `https://admin.da.live/source/${context.org}/${context.site}${path}`,
+          `https://admin.da.live/source/${context.org}/${activeSite}${path}`,
           { method: 'POST', body: form },
         );
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
