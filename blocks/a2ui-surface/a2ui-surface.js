@@ -99,14 +99,22 @@ export default async function decorate(block) {
   });
 
   const store = createSurfaceStore();
-  const statusBanner = h('div', { className: 'a2ui-block-toast', role: 'status', 'aria-live': 'polite' });
+  const receiptBar = h('div', { className: 'a2ui-receipt', hidden: true, role: 'status', 'aria-live': 'polite' });
   const intentBar = h('div', { className: 'a2ui-intent-bar', 'data-brand': cfg.preset });
   const surfaceMount = h('div', { className: 'a2ui-block-mount' });
   const glassBox = h('aside', { className: 'a2ui-glassbox', hidden: true, 'aria-label': 'Live A2UI v1.0 JSONL stream' });
   const stageWrap = h('div', { className: 'a2ui-stage' }, surfaceMount, glassBox);
 
   block.classList.add('a2ui-surface-block');
-  block.replaceChildren(intentBar, statusBanner, stageWrap);
+  block.replaceChildren(intentBar, receiptBar, stageWrap);
+
+  // Separate Adobe Spectrum 2 Top Presenter Ribbon (keeps all demo/dev controls OFF the brand canvas)
+  let presenterBar = null;
+  let presenterBarVisible = true;
+  if (cfg.inspector && !document.querySelector('.a2ui-presenter-bar')) {
+    presenterBar = h('div', { className: 'a2ui-presenter-bar', role: 'region', 'aria-label': 'AEM A2UI Demo Controls' });
+    document.body.prepend(presenterBar);
+  }
 
   // Discreet floating Adobe Spectrum 2 Presenter Dock (zero chrome on the customer UI itself)
   let drawerOpen = false;
@@ -146,6 +154,7 @@ export default async function decorate(block) {
   let isComposing = false;
   let lastGenMeta = { providerLabel: 'Local demo', latencyMs: 0, source: 'local' };
   let liveLlmMessages = null;
+  let receiptState = null; // { tone: 'info' | 'warn', text: string, showInspect: boolean }
 
   function personalizePageHero(cohortId) {
     const profile = getCohortProfile(cfg.preset, cohortId, BASE);
@@ -282,9 +291,12 @@ export default async function decorate(block) {
       target: 'blocked:unapproved-widget',
     });
     paint(true);
-    showToast(cfg.preset === 'securbank'
-      ? 'AEM Guardrail blocked rogue 4.25% promo widget & javascript: URL — governed Content Fragment APRs preserved.'
-      : 'AEM Guardrail blocked rogue flash-sale widget & javascript: URL — governed catalog prices preserved.');
+    showToast(
+      cfg.preset === 'securbank'
+        ? 'Guardrail blocked rogue 4.25% promo widget & unsafe URL — governed Content Fragment APRs preserved.'
+        : 'Guardrail blocked rogue flash-sale widget & unsafe URL — governed catalog prices preserved.',
+      { tone: 'warn', showInspect: true },
+    );
   }
 
   function renderGlassBox(surface) {
@@ -347,41 +359,114 @@ export default async function decorate(block) {
     ].filter(Boolean));
   }
 
+  function renderReceipt() {
+    if (!receiptState?.text) {
+      receiptBar.hidden = true;
+      return;
+    }
+    receiptBar.hidden = false;
+    receiptBar.className = `a2ui-receipt ${receiptState.tone === 'warn' ? 'is-warn' : ''}`.trim();
+    receiptBar.replaceChildren(...[
+      h('span', { className: 'a2ui-receipt-text' }, receiptState.text),
+      receiptState.showInspect !== false
+        ? h('button', {
+          type: 'button',
+          className: 'a2ui-receipt-btn',
+          onClick: () => {
+            glassBoxOpen = !glassBoxOpen;
+            renderPresenterBar();
+            renderReceipt();
+            renderGlassBox(store.get(activeSurfaceId));
+          },
+        }, glassBoxOpen ? 'Hide JSONL' : 'Inspect JSONL')
+        : null,
+    ].filter(Boolean));
+  }
+
+  function renderPresenterBar() {
+    if (!presenterBar) return;
+    presenterBar.hidden = !presenterBarVisible;
+    if (!presenterBarVisible) return;
+
+    const cohorts = COHORTS[cfg.preset] || [];
+    const llmCfg = loadLlmConfig();
+    const liveConnected = isLlmConfigured(llmCfg);
+
+    presenterBar.replaceChildren(
+      h(
+        'div',
+        { className: 'a2ui-pb-inner' },
+        h(
+          'div',
+          { className: 'a2ui-pb-left' },
+          h('span', { className: 'a2ui-pb-title' }, 'AEM A2UI Demo'),
+          h(
+            'label',
+            { className: 'a2ui-pb-field' },
+            h('span', {}, 'Cohort'),
+            h(
+              'select',
+              {
+                className: 'a2ui-pb-select',
+                'aria-label': 'Visitor cohort',
+                onChange: (e) => applyCohort(e.target.value),
+              },
+              cohorts.map((c) => h('option', { value: c.id, selected: c.id === activeCohort }, c.label)),
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'a2ui-pb-actions' },
+          h('button', {
+            type: 'button',
+            className: `a2ui-pb-btn ${glassBoxOpen ? 'is-active' : ''}`,
+            onClick: () => {
+              glassBoxOpen = !glassBoxOpen;
+              renderPresenterBar();
+              renderReceipt();
+              renderGlassBox(store.get(activeSurfaceId));
+            },
+          }, glassBoxOpen ? 'Glass Box: On' : 'Glass Box: Off'),
+          h('button', {
+            type: 'button',
+            className: 'a2ui-pb-btn',
+            onClick: simulateRogueLlm,
+          }, 'Test rogue LLM'),
+          h('button', {
+            type: 'button',
+            className: `a2ui-pb-btn ${liveConnected ? 'is-live' : ''}`,
+            onClick: () => {
+              if (!dockBtn || !drawerPanel) return;
+              drawerOpen = true;
+              dockBtn.setAttribute('aria-expanded', 'true');
+              drawerPanel.hidden = false;
+              paintInspector(store.get(activeSurfaceId));
+            },
+          }, liveConnected ? `Live AI: ${llmCfg.provider}` : 'Connect Live AI'),
+          h('button', {
+            type: 'button',
+            className: 'a2ui-pb-close',
+            title: 'Hide demo bar (restore from A2UI · Optel dock)',
+            'aria-label': 'Hide demo bar',
+            onClick: () => {
+              presenterBarVisible = false;
+              renderPresenterBar();
+            },
+          }, '×'),
+        ),
+      ),
+    );
+  }
+
   function renderIntentBar() {
     const isBank = cfg.preset === 'securbank';
     const prompts = INTENT_PROMPTS[cfg.preset] || [];
-    const cohorts = COHORTS[cfg.preset] || [];
     const llmCfg = loadLlmConfig();
     const liveConnected = isLlmConfigured(llmCfg);
 
     intentBar.dataset.brand = activeCatalogKind === 'spectrum' ? 'spectrum' : cfg.preset;
     intentBar.replaceChildren(
-      h(
-        'p',
-        { className: 'a2ui-demo-guide' },
-        isBank
-          ? 'Try Refinance Saver to slide your current rate against governed APRs, ask any mortgage question, or open Show A2UI JSONL to test rogue-LLM guardrails.'
-          : 'Try switching a visitor cohort to watch the hero and widgets re-render, ask any coffee request, or open Show A2UI JSONL to inspect live guardrails.',
-      ),
-      h(
-        'div',
-        { className: 'a2ui-cohort-row', role: 'group', 'aria-label': 'Preview visitor cohort' },
-        h('span', { className: 'a2ui-cohort-label' }, 'Visitor cohort'),
-        cohorts.map((c) => h('button', {
-          type: 'button',
-          className: `a2ui-intent-chip ${activeCohort === c.id && activeLayout === 'default' ? 'is-active' : ''}`,
-          onClick: () => applyCohort(c.id),
-        }, c.label)),
-        h('button', {
-          type: 'button',
-          className: `a2ui-intent-chip a2ui-glass-toggle ${glassBoxOpen ? 'is-active' : ''}`,
-          onClick: () => {
-            glassBoxOpen = !glassBoxOpen;
-            renderIntentBar();
-            renderGlassBox(store.get(activeSurfaceId));
-          },
-        }, glassBoxOpen ? 'Hide A2UI JSONL' : 'Show A2UI JSONL'),
-      ),
       h(
         'form',
         {
@@ -493,6 +578,7 @@ export default async function decorate(block) {
       if (llmProvider === 'worker') llmEndpoint = val;
       else llmKey = val;
       saveLlmConfig({ provider: llmProvider, apiKey: llmKey, endpoint: llmEndpoint });
+      renderPresenterBar();
       renderIntentBar();
       renderGlassBox(surface);
       paintInspector(surface);
@@ -501,6 +587,7 @@ export default async function decorate(block) {
 
     const clearLiveAi = () => {
       saveLlmConfig({ provider: 'none' });
+      renderPresenterBar();
       renderIntentBar();
       renderGlassBox(surface);
       paintInspector(surface);
@@ -540,6 +627,17 @@ export default async function decorate(block) {
           },
         }, activeCatalogKind === 'eds-blocks' ? 'Render as Spectrum 2' : 'Render as Brand EDS'),
         h('button', { type: 'button', className: 'a2ui-s2-btn-sec', onClick: simulateRogueLlm }, 'Test rogue LLM'),
+        presenterBar && !presenterBarVisible
+          ? h('button', {
+            type: 'button',
+            className: 'a2ui-s2-btn-sec',
+            onClick: () => {
+              presenterBarVisible = true;
+              renderPresenterBar();
+              paintInspector(surface);
+            },
+          }, 'Show demo bar')
+          : null,
         h('a', { className: 'a2ui-s2-btn-sec', href: studioHref }, 'Open A2UI Studio'),
       ),
       h('h4', { className: 'a2ui-s2-sec-title' }, `Live AI agent (${isLlmConfigured(llmCfg) ? `connected: ${llmCfg.provider}` : 'session BYOK / Worker'})`),
@@ -636,11 +734,13 @@ export default async function decorate(block) {
     ].filter(Boolean));
   }
 
-  function showToast(text) {
-    statusBanner.textContent = text;
-    statusBanner.classList.add('is-visible');
-    clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => statusBanner.classList.remove('is-visible'), 4200);
+  function showToast(text, opts = {}) {
+    receiptState = {
+      text,
+      tone: opts.tone || 'info',
+      showInspect: opts.showInspect !== false,
+    };
+    renderReceipt();
   }
 
   async function onAction(envelope, surface) {
@@ -793,7 +893,9 @@ export default async function decorate(block) {
   function paint(animate = false) {
     const surface = store.get(activeSurfaceId);
     if (!surface) return;
+    renderPresenterBar();
     renderIntentBar();
+    renderReceipt();
     const catalog = activeCatalogKind === 'spectrum' ? spectrumCatalog : edsCatalog;
     const theme = activeCatalogKind === 'spectrum' ? 'a2ui-spectrum' : 'a2ui-eds';
     renderSurface({
