@@ -312,7 +312,10 @@ export default async function decorate(block) {
     const displayedMsgs = activeLayout === 'live-llm' && liveLlmMessages?.length
       ? liveLlmMessages
       : lastMessages;
-    const jsonl = displayedMsgs.map((m) => JSON.stringify(m, null, 2)).join('\n');
+    const newestFirst = [...displayedMsgs].reverse();
+    const latestMsg = newestFirst[0] || {};
+    const latestKind = ['updateComponents', 'updateDataModel', 'createSurface', 'deleteSurface'].find((k) => latestMsg[k]) || 'message';
+    const jsonl = newestFirst.map((m) => JSON.stringify(m, null, 2)).join('\n');
 
     glassBox.replaceChildren(...[
       h(
@@ -324,6 +327,8 @@ export default async function decorate(block) {
       h(
         'div',
         { className: 'a2ui-gb-stats' },
+        h('span', {}, `${displayedMsgs.length} msgs (newest first)`),
+        h('span', {}, `Latest: ${latestKind}`),
         h('span', {}, `${check.stats.total} approved blocks`),
         h('span', {}, `${check.stats.repaired} repaired`),
         h('span', {}, `${check.stats.fallbacks} blocked`),
