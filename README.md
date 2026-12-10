@@ -21,19 +21,20 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ### 1. Fréscopa Coffee Finder (`/frescopa`)
 
-*Proves the **Web A2UI win** on an AEM Edge Delivery page (`0 KB` React): visitors can prompt the page for bespoke shopping flows nobody pre-authored, rendered strictly with verbatim Fréscopa EDS blocks, governed Commerce SKUs, and a working mini-cart.*
+*Proves the **Web A2UI win** on an AEM Edge Delivery page (no React rebuild on web): visitors can prompt the page for bespoke shopping flows nobody pre-authored, rendered strictly with verbatim Fréscopa EDS blocks, governed Commerce SKUs, and a working mini-cart.*
 
-![Fréscopa Coffee Finder and interactive Bag drawer](docs/screenshots/frescopa-demo.png)
+![Fréscopa Coffee Finder and Top Presenter Bar](docs/screenshots/frescopa-demo.png)
 
-- **Switch `Visitor cohort`** (`New Visitor`, `Returning Member`, `Pour-Over Enthusiast`) → watch the **full-bleed hero image and headline swap live** (`hero-1.jpg` → `cafe.jpg` / `bag.jpg` / `edit-1.jpg`) AND **A2UI inject or swap real catalog components** into the page (e.g., `Returning Member` replaces the discovery wizard with a Roaster's Circle `MetricStrip` + 1-Tap Refill Card + Delivery Cadence `ChoicePicker`).
-- **Type a request or click an intent chip** (`Gift under $200 + note`, `1-tap subscriber refill`, `Compare roasts`) → adapts Adobe OF1 `/api/generate` (when hosted on `*.of1.live`) or local governed composition to reshape the page live.
+- **Top Presenter Bar (44px Adobe Spectrum 2 chrome above the brand header):** Switch **Cohort** (`New Visitor`, `Returning Member`, `Pour-Over Enthusiast`), toggle **`Glass Box: Off/On`** (live JSONL + guardrail inspector), click **`Test rogue LLM`**, or **`Connect Live AI`** — keeps the brand canvas 100% uncluttered (click `×` to hide presenter controls completely).
+- **Dynamic Governance Receipt:** Whenever you prompt the page, switch cohorts, or trigger a rogue LLM test, a 1-line receipt appears immediately below the Ask bar showing the A2UI component count, governed `/cms` bindings, and a 1-click **`Inspect JSONL`** button to open the Glass Box.
+- **Type a request or click a starter chip** (`Gift under $200 + note`, `1-tap subscriber refill`, `Compare roasts`) → reshapes the Fréscopa page live using governed catalog components and Commerce SKUs.
 - **Click brew tabs** (`Espresso`, `Pour-Over`, `Drip`, `Cold Brew`), **drag the daily cups slider**, and **toggle cards** → recalculates 15% multi-item savings from `/cms` prices in real time.
-- **Toggle `Show A2UI JSONL` (Glass Box) + Connect Live AI:** Open the bottom-right `A2UI · Optel` dock → paste a **Gemini** or **OpenAI** API key (stored in browser `sessionStorage` only) or deploy `workers/a2ui-agent` → type **any free-form request** (e.g. *"Show me only light roasts under \$25 and add a form asking what grinder I own"*) and watch live LLM-generated A2UI v1.0 JSONL render verbatim Fréscopa blocks alongside the Glass Box audit panel (`0 repaired · 0 blocked`).
+- **Connect Live AI (Gemini / OpenAI / Cloudflare Worker):** Click **`Connect Live AI`** in the Top Presenter Bar → paste a **Gemini** or **OpenAI** API key (stored in browser `sessionStorage` only) or point to a deployed `workers/a2ui-agent` URL → type **any free-form request** (e.g. *"Show me only light roasts under \$25 and add a form asking what grinder I own"*) and watch live LLM-generated A2UI v1.0 JSONL render verbatim Fréscopa blocks alongside the Glass Box audit panel (`0 repaired · 0 blocked`).
 
 ![Live Gemini A2UI generation with Glass Box JSONL viewer](docs/screenshots/frescopa-live-glassbox.png)
 
 - **Click `Add bundle to bag` (or `Bag (n)` in header)** → opens the Fréscopa mini-cart drawer with SKUs, quantities, 15% bundle savings, **Clear bag**, and **Checkout**.
-- **Click bottom-right `A2UI · Optel` dock** (presenter tools): switch **Cohort**, swap **Brand EDS ↔ Spectrum 2**, push a live **Governed Content Fragment price update**, or inspect live `viewblock` / `click` / `convert` events and AA/CJA XDM payloads.
+- **Click bottom-right `A2UI · Optel` dock** (presenter tools): swap **Brand EDS ↔ Spectrum 2**, push a live **Governed Content Fragment price update**, or inspect live `viewblock` / `click` / `convert` events and AA/CJA XDM payloads.
 
 ---
 
@@ -43,9 +44,9 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 
 ![SecurBank Mortgage and Rate Advisor](docs/screenshots/securbank-demo.png)
 
-- **Switch `Visitor cohort`** (`First-Time Buyer`, `Refinance Saver`, `Move-Up Buyer`) → watch the **hero photography and copy personalize live** (`hero.webp` → `mortgage.webp` / `online.webp` / `cards.webp`) AND **A2UI structurally morph the card** (`Refinance Saver` injects a **live Current Mortgage Rate slider** that recalculates monthly savings, break-even months, and 5-yr net savings against governed APRs in real time; `Move-Up Buyer` injects a Private Mortgage Banker Callback form).
-- **Click `Show A2UI JSONL` → `Test rogue LLM guardrail`:** Injects an unconstrained LLM payload attempting an unapproved `4.25%` promo modal + `javascript:` URL and proves AEM + A2UI blocking the rogue widget (`1 blocked`), preserving the governed Content Fragment APRs, and logging an Optel `error` checkpoint.
-- **Bi-directional Step-2 Loop (Live AI):** Connect Gemini/OpenAI/Worker in `A2UI · Optel`, ask any free-form request, fill in any generated form/widget, and click its button — the runtime sends a structured `userAction` + captured form state back to the LLM to stream **Step 2** live.
+- **Switch `Cohort` in the Top Presenter Bar** (`First-Time Buyer`, `Refinance Saver`, `Move-Up Buyer`) → watch the **hero photography and copy personalize live** (`hero.webp` → `mortgage.webp` / `online.webp` / `cards.webp`) AND **A2UI structurally morph the card** (`Refinance Saver` injects a **live Current Mortgage Rate slider** that recalculates monthly savings, break-even months, and 5-yr net savings against governed APRs in real time; `Move-Up Buyer` injects a Private Mortgage Banker Callback form) with a 1-line **Governance Receipt** (`Inspect JSONL`).
+- **Click `Test rogue LLM` in the Top Presenter Bar:** Injects an unconstrained LLM payload attempting an unapproved `4.25%` promo modal + `javascript:` URL, automatically opens the Glass Box, proves AEM + A2UI blocking the rogue widget (`1 blocked`), preserves the governed Content Fragment APRs, and logs an Optel `error` checkpoint.
+- **Bi-directional Step-2 Loop (Live AI):** Click **`Connect Live AI`** in the Top Presenter Bar, ask any free-form request, fill in any generated form/widget, and click its button — the runtime sends a structured `userAction` + captured form state back to the LLM to stream **Step 2** live.
 - **Click `Buy a home` / `Refinance` tabs and drag Property Value & Down Payment sliders** → recalculates loan amount, monthly P&I, and estimated total interest live via A2UI data bindings.
 - **Click `Get a mortgage offer`** → fires an A2UI `userAction` + AEM Optel `convert` checkpoint bound to the governed APR.
 - **Click bottom-right `A2UI · Optel` dock** → switch cohorts, push a live **30-Yr APR (%)** Content Fragment update across any active layout, or toggle `Brand EDS` ↔ `Spectrum 2`.
@@ -102,7 +103,9 @@ Zero build step, zero framework runtime dependencies on live EDS pages.
 | **Core A2UI Engine** | `scripts/a2ui/` | v0.9 & v1.0 protocol parser (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`, `userAction`), RFC 6901 JSON Pointer reactive store, guardrail & hallucination repair middleware, and AEM Optel emitter + live reader |
 | **CMS & Commerce Hydration** | `scripts/a2ui/cms-hydrator.js`, `commerce-bridge.js` | Hydrates governed Experience Workspace structured content, AEM Content Fragments, Adobe Commerce Catalog Service GraphQL, and live `.plain.html` EDS blocks directly into `/cms` |
 | **Dual Catalogs** | `catalogs/eds-blocks/`, `catalogs/spectrum/` | Same A2UI JSONL stream rendered natively as **AEM EDS Blocks** (verbatim Fréscopa & SecurBank themes) or **Adobe Spectrum 2** |
-| **Hybrid EDS Block** | `blocks/a2ui-surface/` | Drop-in `A2UI Surface` block for inline generative UI islands inside static CDN-cached EDS pages, with discreet Spectrum 2 presenter dock |
+| **Hybrid EDS Block** | `blocks/a2ui-surface/` | Drop-in `A2UI Surface` block for inline generative UI islands inside static CDN-cached EDS pages, with Spectrum 2 Top Presenter Bar, dynamic Governance Receipt, and Optel dock |
+| **Live AI Worker** | `workers/a2ui-agent/` | Zero-dependency Cloudflare Worker proxy (`GEMINI_API_KEY` / `OPENAI_API_KEY` secret) for shared live A2UI v1.0 JSONL streaming and Step-2 `userAction` loops |
+| **Design System Spec** | `DESIGN.md` | Google Stitch-format visual language contract covering Spectrum 2 chrome, Fréscopa Atelier, SecurBank FSI, and the UI/UX Pro Max pre-delivery checklist |
 | **Mobile Companion Block** | `blocks/mobile-companion/` | Authentic 390px Fréscopa & SecurBank mobile app viewport driven by the exact same A2UI streams and governed `/cms` data |
 | **Experience Workspace Panel** | `tools/a2ui-studio/` | Lean side rail supporting `author.aem.live` & `da.live` SDK (`actions.setPrompt`, `actions.sendHTML`, `actions.daFetch`), live `.plain.html` hydration, guardrail test, and live Optel tab |
 | **EW Agentic Chat Skill** | `skills/a2ui-surface/SKILL.md` | Installable in Experience Workspace Skills Editor so EW's built-in assistant generates governed A2UI v1.0 JSONL streams |
