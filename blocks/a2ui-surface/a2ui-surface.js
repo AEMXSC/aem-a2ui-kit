@@ -815,14 +815,21 @@ export default async function decorate(block) {
 
     const delta = handlePresetAction(cfg.preset, envelope, surface);
     if (delta) {
-      lastMessages.push(delta);
-      store.apply(delta);
-      paint();
+      const deltas = Array.isArray(delta) ? delta : [delta];
+      const hasStructuralUpdate = deltas.some((d) => Boolean(d.updateComponents));
+      lastMessages.push(...deltas);
+      store.applyMany(deltas);
+      paint(hasStructuralUpdate);
+      if (name === 'recompute_frescopa' && envelope.userAction?.context?.trigger === 'cups') {
+        const summary = store.get(activeSurfaceId)?.model?.get('/supplySummary');
+        if (summary) showToast(summary);
+      }
       return;
     }
     if (name === 'checkout_bundle') {
       const selected = (surface.model.get('/recommendations') || []).filter((r) => r.selected);
       const bagMultiplier = surface.model.get('/prefs/bagMultiplier') || 1;
+      const officeLabel = surface.model.get('/prefs/officeLabel') || '';
       const cartItems = selected.map((item) => ({
         sku: item.sku,
         title: item.title,
@@ -831,7 +838,8 @@ export default async function decorate(block) {
       }));
       const res = await addToCommerceCart(cartItems);
       const total = surface.model.get('/bundle/total');
-      showToast(`Added ${res.count} item(s) ($${total.toLocaleString('en-US')}) to your Fréscopa bag${res.mode === 'adobe-commerce-dropin' ? ' via Adobe Commerce Cart' : ''}.`);
+      const labelSuffix = officeLabel ? ` for "${officeLabel}"` : '';
+      showToast(`Added ${res.count} item(s) ($${total.toLocaleString('en-US')}) to your Fréscopa bag${labelSuffix}${res.mode === 'adobe-commerce-dropin' ? ' via Adobe Commerce Cart' : ''}.`);
     } else if (name === 'lock_rate') {
       showToast(`Mortgage illustration saved (${surface.model.get('/recommended/monthlyFormatted')}).`);
     } else if (name && !['set_brew', 'set_cups', 'toggle_item', 'set_goal', 'set_home_price', 'set_down_percent'].includes(name)) {

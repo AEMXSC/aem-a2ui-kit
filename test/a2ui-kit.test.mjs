@@ -573,3 +573,72 @@ test('live-llm: builds grounded prompt, parses fenced JSONL from Gemini/OpenAI/W
   const rogueCheck = validateSurface(rogueStore.get('frescopa-finder'), edsCatalog);
   assert.equal(rogueCheck.stats.fallbacks, 1);
 });
+
+test('frescopa cups slider: structurally morphs A2UI components across supply tiers and preserves selections', async () => {
+  const [edsCatalog, spectrumCatalog, frescopaRaw] = await Promise.all([
+    loadJson('catalogs/eds-blocks/catalog.json'),
+    loadJson('catalogs/spectrum/catalog.json'),
+    loadJson('content/frescopa/products.json'),
+  ]);
+  const frescopaCms = { source: frescopaRaw.source, items: normalizeDaSheet(frescopaRaw) };
+  const store = createSurfaceStore();
+  store.applyMany(buildFrescopaMessages(frescopaCms, { cups: 2 }, edsCatalog.catalogId));
+  const surface = store.get('frescopa-finder');
+
+  // Toggle a custom SKU selection first — slider must preserve it
+  const toggle = handlePresetAction('frescopa', buildUserAction({
+    surfaceId: 'frescopa-finder',
+    name: 'toggle_sku',
+    sourceComponentId: 'product-card-tpl',
+    context: { sku: 'HBEX213' },
+  }), surface);
+  store.apply(toggle);
+  const selectedAfterToggle = surface.model.get('/recommendations').filter((r) => r.selected).map((r) => r.sku);
+
+  // Slide to 4 cups/day -> injects cadence-card (ChoicePicker) via updateComponents
+  surface.model.set('/prefs/cups', 4);
+  const delta4 = handlePresetAction('frescopa', buildUserAction({
+    surfaceId: 'frescopa-finder',
+    name: 'recompute_frescopa',
+    sourceComponentId: 'cups-slider',
+    context: { trigger: 'cups' },
+  }), surface);
+  assert.ok(Array.isArray(delta4) && delta4.length === 2, 'Expected [updateDataModel, updateComponents]');
+  store.applyMany(delta4);
+  assert.ok(surface.components.get('root').children.includes('cadence-card'));
+  assert.ok(surface.components.has('cadence-picker'));
+  assert.equal(surface.model.get('/prefs/bagMultiplier'), 3);
+  assert.deepEqual(
+    surface.model.get('/recommendations').filter((r) => r.selected).map((r) => r.sku),
+    selectedAfterToggle,
+  );
+
+  // Slide to 6 cups/day -> upgrades to Studio & Home Office (injects TextField office-label + 20% tier)
+  surface.model.set('/prefs/cups', 6);
+  const delta6 = handlePresetAction('frescopa', buildUserAction({
+    surfaceId: 'frescopa-finder',
+    name: 'recompute_frescopa',
+    sourceComponentId: 'cups-slider',
+    context: { trigger: 'cups' },
+  }), surface);
+  store.applyMany(delta6);
+  assert.ok(surface.components.has('office-label'));
+  assert.equal(surface.model.get('/prefs/bagMultiplier'), 5);
+  assert.match(surface.model.get('/bundle/savings'), /20%/);
+
+  for (const catalog of [edsCatalog, spectrumCatalog]) {
+    const check = validateSurface(surface, catalog);
+    assert.equal(check.issues.length, 0, `Issues in ${catalog.name}: ${JSON.stringify(check.issues)}`);
+  }
+
+  // Slide back down to 2 cups/day -> cleanly removes cadence-card from root
+  surface.model.set('/prefs/cups', 2);
+  const delta2 = handlePresetAction('frescopa', buildUserAction({
+    surfaceId: 'frescopa-finder',
+    name: 'recompute_frescopa',
+    sourceComponentId: 'cups-slider',
+    context: { trigger: 'cups' },
+  }), surface);
+  store.applyMany(delta2);
+  assert.ok(!surface.components.get('root').children.includes('cadence-card'));
+});

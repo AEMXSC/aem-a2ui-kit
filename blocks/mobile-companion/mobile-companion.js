@@ -309,8 +309,9 @@ export default async function decorate(block) {
 
     const delta = handlePresetAction(state.brand, envelope, surface);
     if (delta) {
-      state.messages.push(delta);
-      store.apply(delta);
+      const deltas = Array.isArray(delta) ? delta : [delta];
+      state.messages.push(...deltas);
+      store.applyMany(deltas);
       render();
       return;
     }

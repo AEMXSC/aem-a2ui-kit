@@ -36,10 +36,175 @@ export function getCohortPrefs(preset, cohortId) {
   return match ? { cohort: match.id, ...match.prefs } : { cohort: 'everyone' };
 }
 
+function getSupplyTier(cups) {
+  const n = Math.max(1, Math.min(6, Math.round(Number(cups) || 3)));
+  if (n <= 1) return { cups: 1, bags: 1, tier: 'solo', tierLabel: 'Solo brewer', discountRate: 0.15 };
+  if (n === 2) return { cups: 2, bags: 2, tier: 'solo', tierLabel: 'Daily duo', discountRate: 0.15 };
+  if (n === 3) return { cups: 3, bags: 2, tier: 'daily', tierLabel: 'Daily ritual', discountRate: 0.15 };
+  if (n === 4) return { cups: 4, bags: 3, tier: 'cadence', tierLabel: 'Busy kitchen', discountRate: 0.18 };
+  if (n === 5) return { cups: 5, bags: 4, tier: 'studio', tierLabel: 'Household & Studio', discountRate: 0.20 };
+  return { cups: 6, bags: 5, tier: 'studio', tierLabel: 'Home Office & Studio', discountRate: 0.20 };
+}
+
+function buildFrescopaComponents(cups) {
+  const { tier, discountRate, bags } = getSupplyTier(cups);
+  const pct = Math.round(discountRate * 100);
+  const rootChildren = tier === 'cadence' || tier === 'studio'
+    ? ['controls-bar', 'supply-strip', 'cadence-card', 'results-list', 'bundle-bar']
+    : ['controls-bar', 'supply-strip', 'results-list', 'bundle-bar'];
+
+  const components = [
+    {
+      id: 'root',
+      component: 'Column',
+      gap: 'lg',
+      children: rootChildren,
+    },
+    {
+      id: 'controls-bar',
+      component: 'Row',
+      columns: 2,
+      gap: 'md',
+      children: ['brew-picker', 'cups-slider'],
+    },
+    {
+      id: 'brew-picker',
+      component: 'ChoicePicker',
+      label: 'How do you brew?',
+      value: { '@path': '/prefs/brew' },
+      bind: '/prefs/brew',
+      action: { name: 'recompute_frescopa', context: { trigger: 'brew' } },
+      options: [
+        { value: 'espresso', label: 'Espresso' },
+        { value: 'pourover', label: 'Pour-Over' },
+        { value: 'drip', label: 'Drip' },
+        { value: 'coldbrew', label: 'Cold Brew' },
+      ],
+    },
+    {
+      id: 'cups-slider',
+      component: 'Slider',
+      label: 'Daily cups at home',
+      min: 1,
+      max: 6,
+      step: 1,
+      suffix: ' cups / day',
+      value: { '@path': '/prefs/cups' },
+      bind: '/prefs/cups',
+      action: { name: 'recompute_frescopa', context: { trigger: 'cups' } },
+    },
+    {
+      id: 'supply-strip',
+      component: 'MetricStrip',
+      items: { '@path': '/supplyMetrics' },
+    },
+    {
+      id: 'results-list',
+      component: 'List',
+      layout: 'grid',
+      items: { '@path': '/recommendations' },
+      templateId: 'product-card-tpl',
+    },
+    {
+      id: 'product-card-tpl',
+      component: 'ProductCard',
+      sku: { '@path': 'sku' },
+      title: { '@path': 'title' },
+      subtitle: { '@path': 'subtitle' },
+      price: { '@path': 'price' },
+      badge: { '@path': 'badge' },
+      image: { '@path': 'image' },
+      notes: { '@path': 'notes' },
+      selected: { '@path': 'selected' },
+      actionLabel: { '@path': 'actionLabel' },
+      action: { '@path': 'action' },
+    },
+    {
+      id: 'bundle-bar',
+      component: 'BundleSummary',
+      title: 'Your Fréscopa bundle',
+      itemsLabel: { '@path': '/bundle/itemsLabel' },
+      total: { '@path': '/bundle/total' },
+      savings: { '@path': '/bundle/savings' },
+      ctaLabel: 'Add bundle to bag',
+      action: { name: 'checkout_bundle', conversion: true },
+    },
+  ];
+
+  if (tier === 'cadence') {
+    components.push(
+      {
+        id: 'cadence-card',
+        component: 'Card',
+        eyebrow: `High-frequency tier unlocked · ${pct}% bundle savings`,
+        title: `Recurring roast delivery (${bags} bags / month)`,
+        highlight: true,
+        children: ['cadence-picker'],
+      },
+      {
+        id: 'cadence-picker',
+        component: 'ChoicePicker',
+        label: 'Delivery cadence',
+        value: { '@path': '/prefs/cadence' },
+        bind: '/prefs/cadence',
+        action: { name: 'recompute_frescopa', context: { trigger: 'cadence' } },
+        options: [
+          { value: 'biweekly', label: 'Every 2 weeks' },
+          { value: 'monthly', label: 'Monthly' },
+        ],
+      },
+    );
+  } else if (tier === 'studio') {
+    components.push(
+      {
+        id: 'cadence-card',
+        component: 'Card',
+        eyebrow: `Volume tier unlocked · ${pct}% bundle savings`,
+        title: `Studio & home office supply (${bags} bags / month)`,
+        highlight: true,
+        children: ['cadence-row'],
+      },
+      {
+        id: 'cadence-row',
+        component: 'Row',
+        columns: 2,
+        gap: 'md',
+        children: ['cadence-picker', 'office-label'],
+      },
+      {
+        id: 'cadence-picker',
+        component: 'ChoicePicker',
+        label: 'Delivery cadence',
+        value: { '@path': '/prefs/cadence' },
+        bind: '/prefs/cadence',
+        action: { name: 'recompute_frescopa', context: { trigger: 'cadence' } },
+        options: [
+          { value: 'biweekly', label: 'Every 2 weeks' },
+          { value: 'monthly', label: 'Monthly' },
+          { value: 'office', label: 'Office auto-ship' },
+        ],
+      },
+      {
+        id: 'office-label',
+        component: 'TextField',
+        label: 'Office or kitchen label',
+        placeholder: 'e.g. Edmonton Studio Kitchen',
+        value: { '@path': '/prefs/officeLabel' },
+        bind: '/prefs/officeLabel',
+      },
+    );
+  }
+
+  return components;
+}
+
 function computeFrescopaModel(cmsItems, prefs = {}) {
   const cohort = prefs.cohort || 'everyone';
   const brew = prefs.brew || 'espresso';
-  const cups = Number(prefs.cups ?? 3);
+  const supply = getSupplyTier(prefs.cups ?? 3);
+  const { cups, bags: bagMultiplier, tier, tierLabel, discountRate } = supply;
+  const cadence = prefs.cadence || (tier === 'studio' ? 'office' : 'biweekly');
+  const officeLabel = prefs.officeLabel || '';
   const selectedSkus = Array.isArray(prefs.selectedSkus) ? prefs.selectedSkus : null;
 
   const beans = cmsItems.filter((p) => p.category === 'beans');
@@ -53,7 +218,6 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
   const featured = [topBean, recommendedGear, altBean].filter(Boolean);
   const activeSet = new Set(selectedSkus || [topBean?.sku, recommendedGear?.sku].filter(Boolean));
 
-  const bagMultiplier = cups >= 4 ? 2 : 1;
   const recommendations = featured.map((item) => {
     const selected = activeSet.has(item.sku);
     return {
@@ -69,22 +233,44 @@ function computeFrescopaModel(cmsItems, prefs = {}) {
   const rawTotal = selectedItems.reduce((sum, item) => (
     sum + (item.category === 'beans' ? item.price * bagMultiplier : item.price)
   ), 0);
-  const hasBundleDiscount = selectedItems.length >= 2;
-  const discount = hasBundleDiscount ? Math.round(rawTotal * 0.15) : 0;
+  const hasBundleDiscount = selectedItems.length >= 2 || tier === 'studio';
+  const discountPct = Math.round(discountRate * 100);
+  const discount = hasBundleDiscount ? Math.round(rawTotal * discountRate) : 0;
   const finalTotal = Math.max(0, rawTotal - discount);
+
+  const primaryBeanPrice = Number(selectedItems.find((i) => i.category === 'beans')?.price ?? topBean?.price ?? 17);
+  const effectiveBeanCost = primaryBeanPrice * bagMultiplier * (hasBundleDiscount ? (1 - discountRate) : 1);
+  const costPerCup = `$${(effectiveBeanCost / (cups * 30)).toFixed(2)}`;
+  const grams = (bagMultiplier * 340).toLocaleString('en-US');
+  const cadenceLabel = cadence === 'office' ? 'Office auto-ship' : (cadence === 'monthly' ? 'Monthly' : 'Every 2 weeks');
+
+  const supplyMetrics = [
+    { label: 'Monthly supply', value: `${bagMultiplier} bag${bagMultiplier > 1 ? 's' : ''} (${grams}g)` },
+    { label: 'Est. cost per cup', value: `${costPerCup} / cup` },
+    { label: 'Bundle tier', value: `${discountPct}% off · ${tierLabel}` },
+  ];
+
+  const supplySummary = tier === 'studio'
+    ? `A2UI composed Studio & Home Office layout (${cups} cups/day · injected Delivery Cadence + Office Label · ${discountPct}% volume tier from /cms)`
+    : tier === 'cadence'
+      ? `A2UI injected Recurring Roast Cadence card (${cups} cups/day · ${bagMultiplier} bags/mo · ${discountPct}% tier from /cms)`
+      : `Updated governed supply to ${bagMultiplier} bag${bagMultiplier > 1 ? 's' : ''}/mo (${costPerCup}/cup from /cms catalog)`;
 
   return {
     brand: 'frescopa',
     cohort,
-    prefs: { cohort, brew, cups, bagMultiplier },
+    prefs: { cohort, brew, cups, bagMultiplier, tier, cadence, officeLabel },
+    supplyTier: tier,
+    supplyMetrics,
+    supplySummary,
     recommendations,
     bundle: {
       count: selectedItems.length,
       itemsLabel: selectedItems.length
-        ? `${selectedItems.map((i) => i.title).join(' + ')} · ${bagMultiplier}× bag cadence`
+        ? `${selectedItems.map((i) => i.title).join(' + ')} · ${bagMultiplier}× bags (${cadenceLabel})`
         : 'Select coffee or equipment above to build your bundle',
       total: finalTotal,
-      savings: discount > 0 ? `Save $${discount} (15%)` : 'Bundle 2+ items to save 15%',
+      savings: discount > 0 ? `Save $${discount} (${discountPct}%)` : `Bundle 2+ items to save ${discountPct}%`,
     },
     sourceLabel: 'da:/content/frescopa/products.json',
     disclosure: 'Roasted to order in small batches. Free shipping on bundles over $75.',
@@ -120,78 +306,7 @@ export function buildFrescopaMessages(cmsData, prefs = {}, catalogId = 'urn:aem:
       version: '1.0',
       updateComponents: {
         surfaceId: 'frescopa-finder',
-        components: [
-          {
-            id: 'root',
-            component: 'Column',
-            gap: 'lg',
-            children: ['controls-bar', 'results-list', 'bundle-bar'],
-          },
-          {
-            id: 'controls-bar',
-            component: 'Row',
-            columns: 2,
-            gap: 'md',
-            children: ['brew-picker', 'cups-slider'],
-          },
-          {
-            id: 'brew-picker',
-            component: 'ChoicePicker',
-            label: 'How do you brew?',
-            value: { '@path': '/prefs/brew' },
-            bind: '/prefs/brew',
-            action: { name: 'recompute_frescopa' },
-            options: [
-              { value: 'espresso', label: 'Espresso' },
-              { value: 'pourover', label: 'Pour-Over' },
-              { value: 'drip', label: 'Drip' },
-              { value: 'coldbrew', label: 'Cold Brew' },
-            ],
-          },
-          {
-            id: 'cups-slider',
-            component: 'Slider',
-            label: 'Daily cups at home',
-            min: 1,
-            max: 6,
-            step: 1,
-            suffix: ' cups / day',
-            value: { '@path': '/prefs/cups' },
-            bind: '/prefs/cups',
-            action: { name: 'recompute_frescopa' },
-          },
-          {
-            id: 'results-list',
-            component: 'List',
-            layout: 'grid',
-            items: { '@path': '/recommendations' },
-            templateId: 'product-card-tpl',
-          },
-          {
-            id: 'product-card-tpl',
-            component: 'ProductCard',
-            sku: { '@path': 'sku' },
-            title: { '@path': 'title' },
-            subtitle: { '@path': 'subtitle' },
-            price: { '@path': 'price' },
-            badge: { '@path': 'badge' },
-            image: { '@path': 'image' },
-            notes: { '@path': 'notes' },
-            selected: { '@path': 'selected' },
-            actionLabel: { '@path': 'actionLabel' },
-            action: { '@path': 'action' },
-          },
-          {
-            id: 'bundle-bar',
-            component: 'BundleSummary',
-            title: 'Your Fréscopa bundle',
-            itemsLabel: { '@path': '/bundle/itemsLabel' },
-            total: { '@path': '/bundle/total' },
-            savings: { '@path': '/bundle/savings' },
-            ctaLabel: 'Add bundle to bag',
-            action: { name: 'checkout_bundle', conversion: true },
-          },
-        ],
+        components: buildFrescopaComponents(state.prefs.cups),
       },
     },
   ];
@@ -361,6 +476,7 @@ export function handlePresetAction(preset, actionEnvelope, surface) {
 
   if (preset === 'frescopa') {
     const prefs = { ...(current.prefs || {}) };
+    const prevTier = current.supplyTier || getSupplyTier(prefs.cups ?? 3).tier;
     const currentSelected = (current.recommendations || []).filter((r) => r.selected).map((r) => r.sku);
 
     if (action.name === 'toggle_sku' && action.context?.sku) {
@@ -369,13 +485,18 @@ export function handlePresetAction(preset, actionEnvelope, surface) {
       else set.add(action.context.sku);
       prefs.selectedSkus = [...set];
     } else if (action.name === 'recompute_frescopa') {
-      prefs.selectedSkus = null;
+      const trigger = action.context?.trigger || 'brew';
+      if (trigger === 'brew') {
+        prefs.selectedSkus = null;
+      } else {
+        prefs.selectedSkus = currentSelected;
+      }
     } else {
       return null;
     }
 
     const next = computeFrescopaModel(current.cms?.items || [], prefs);
-    return {
+    const dataMsg = {
       version: '1.0',
       updateDataModel: {
         surfaceId: surface.surfaceId,
@@ -384,6 +505,21 @@ export function handlePresetAction(preset, actionEnvelope, surface) {
         value: next,
       },
     };
+
+    if (action.name === 'recompute_frescopa' && (action.context?.trigger === 'cups' || next.supplyTier !== prevTier)) {
+      return [
+        dataMsg,
+        {
+          version: '1.0',
+          updateComponents: {
+            surfaceId: surface.surfaceId,
+            components: buildFrescopaComponents(next.prefs.cups),
+          },
+        },
+      ];
+    }
+
+    return dataMsg;
   }
 
   if (preset === 'securbank' && action.name === 'recompute_securbank') {
